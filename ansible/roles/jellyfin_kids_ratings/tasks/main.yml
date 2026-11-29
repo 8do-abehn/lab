@@ -1,0 +1,113 @@
+# Re-applies riplab's kids ratings JSON on a timer. See defaults/main.yml for why.
+
+- name: Require the Jellyfin API key from the vault
+  ansible.builtin.assert:
+    that:
+      - jellyfin_kids_ratings_api_key | length > 0
+    fail_msg: >-
+      vault_jellyfin_kids_api_key is not set. Create an API key in Jellyfin
+      (Dashboard > API Keys, name it jellyfin-kids-ratings) and add it to
+      vault.yml with ansible-vault edit.
+    quiet: true
+
+# Deploying from a riplab feature branch would push an unreviewed JSON to the
+# kids' profiles, the same trap site.yml guards against for this repo.
+- name: Check the riplab checkout is on main  # noqa: command-instead-of-module (the git module cannot read the branch)
+  ansible.builtin.command:
+    cmd: git -C {{ jellyfin_kids_ratings_riplab | quote }} rev-parse --abbrev-ref HEAD
+  delegate_to: localhost
+  become: false
+  changed_when: false
+  check_mode: false
+  register: jellyfin_kids_ratings_branch
+
+- name: Refuse a riplab checkout that isn't on main
+  ansible.builtin.assert:
+    that:
+      - jellyfin_kids_ratings_branch.stdout == "main"
+    fail_msg: >-
+      {{ jellyfin_kids_ratings_riplab }} is on {{ jellyfin_kids_ratings_branch.stdout }}.
+      Switch it to main and pull before deploying the ratings.
+    quiet: true
+
+- name: Create the config directory
+  ansible.builtin.file:
+    path: "{{ jellyfin_kids_ratings_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Deploy the API key
+  ansible.builtin.copy:
+    content: "{{ jellyfin_kids_ratings_api_key }}\n"
+    dest: "{{ jellyfin_kids_ratings_dir }}/api_key"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
+- name: Deploy the ratings JSON
+  ansible.builtin.copy:
+    src: "{{ jellyfin_kids_ratings_riplab }}/docs/jellyfin-ratings.json"
+    dest: "{{ jellyfin_kids_ratings_dir }}/jellyfin-ratings.json"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Deploy the ratings script
+  ansible.builtin.copy:
+    src: "{{ jellyfin_kids_ratings_riplab }}/bin/jellyfin_ratings.sh"
+    dest: "{{ jellyfin_kids_ratings_script }}"
+    owner: root
+    group: root
+    mode: "0755"
+
+# A oneshot service never starts twice at once, so a slow run can't overlap the
+# next one, and its output lands in the journal (journalctl -u jellyfin-kids-ratings).
+- name: Install the ratings service
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/jellyfin-kids-ratings.service
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      [Unit]
+      Description=Re-apply the kids' Jellyfin parental ratings from riplab's JSON
+      Documentation=https://github.com/8do-abehn/riplab/blob/main/docs/jellyfin-kids.md
+      After=jellyfin.service
+
+      [Service]
+      Type=oneshot
+      Environment=JELLYFIN_URL=http://127.0.0.1:8096
+      Environment=JELLYFIN_KEY_FILE={{ jellyfin_kids_ratings_dir }}/api_key
+      Environment=RATINGS_FILE={{ jellyfin_kids_ratings_dir }}/jellyfin-ratings.json
+      ExecStart={{ jellyfin_kids_ratings_script }}
+  register: jellyfin_kids_ratings_unit
+
+- name: Install the ratings timer
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/jellyfin-kids-ratings.timer
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      [Unit]
+      Description=Re-apply the kids' Jellyfin ratings every {{ jellyfin_kids_ratings_interval }}
+
+      [Timer]
+      OnBootSec=5min
+      OnUnitActiveSec={{ jellyfin_kids_ratings_interval }}
+      AccuracySec=1min
+
+      [Install]
+      WantedBy=timers.target
+  register: jellyfin_kids_ratings_timer
+
+- name: Enable the ratings timer
+  ansible.builtin.systemd:
+    name: jellyfin-kids-ratings.timer
+    enabled: true
+    state: started
+    daemon_reload: "{{ (jellyfin_kids_ratings_unit.changed or jellyfin_kids_ratings_timer.changed) | bool }}"
+  when: not ansible_check_mode
