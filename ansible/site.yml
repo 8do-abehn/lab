@@ -213,6 +213,17 @@
   roles:
     - jellyfin_backup
 
+# Re-applies riplab's kids ratings JSON every 15 minutes, so a moved or renamed
+# file can't re-expose a title the kids shouldn't see (riplab #130).
+- name: Keep the kids' Jellyfin ratings applied
+  hosts: media_servers
+  become: true
+  tags: jellyfin_kids
+  vars_files:
+    - vault.yml
+  roles:
+    - jellyfin_kids_ratings
+
 - name: Configure restic backup clients
   hosts: backup_clients
   become: true
