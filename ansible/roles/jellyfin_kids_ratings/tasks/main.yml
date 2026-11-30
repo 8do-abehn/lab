@@ -10,6 +10,21 @@
       vault.yml with ansible-vault edit.
     quiet: true
 
+# CI's check run has no riplab checkout. Skip the rest there rather than fail
+# every PR; a real deploy without one still fails at the branch check below.
+- name: Look for the riplab checkout
+  ansible.builtin.stat:
+    path: "{{ jellyfin_kids_ratings_riplab }}/docs/jellyfin-ratings.json"
+  delegate_to: localhost
+  become: false
+  register: jellyfin_kids_ratings_json
+
+- name: Skip in check mode without a riplab checkout
+  ansible.builtin.meta: end_host
+  when:
+    - ansible_check_mode
+    - not jellyfin_kids_ratings_json.stat.exists
+
 # Deploying from a riplab feature branch would push an unreviewed JSON to the
 # kids' profiles, the same trap site.yml guards against for this repo.
 - name: Check the riplab checkout is on main  # noqa: command-instead-of-module (the git module cannot read the branch)
