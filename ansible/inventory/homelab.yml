@@ -146,6 +146,15 @@ all:
     # library and cephfs-hdd/riplab. Not on the tailnet, so CI cannot reach it;
     # listed here only so it is not forgotten. Pinned by the HA rule
     # dropbox-bindmount-pin (#591). See #550, #600.
+    # Hand-applied 2026-12-01 (lives only on the box): unattended-upgrades with
+    # apt.conf.d/20auto-upgrades (APT::Periodic was unset, so nothing patched
+    # it after 2026-10-04); sshd_config.d/10-filedrop.conf (no password or
+    # kbd-interactive auth, Compression no, ClientAlive 60s x3); postfix
+    # disabled; journald.conf.d/10-size.conf caps the journal at 100M.
+    # Left alone on purpose: DNS (DHCP's 10.150.70.1 answers like dns01/dns02,
+    # the pct 1.1.1.1/8.8.8.8 is only a fallback); cores (one kernel cephfs
+    # copy pegs one core regardless); Netdata cgroup_ram_in_use on
+    # cgroup_dropbox (page cache, and the stock alert is to: silent).
 
     # Claude Code host (VLAN 60). Always-on sessions steered from the phone
     # with Remote Control. No outbound SSH to other hosts yet. See #575.
