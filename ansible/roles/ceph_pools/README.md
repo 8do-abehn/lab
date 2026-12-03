@@ -12,6 +12,12 @@ What it enforces:
   (Proxmox creates new pools on it by default) fails the run before anything is
   written.
 - `mgr/balancer/upmap_max_deviation` = 1 (Ceph default 5).
+- CephFS directory layouts (`ceph_pools_dir_layouts`): `riplab` writes new files
+  to `cephfs_ssd`. Everything else inherits the fs root's `cephfs_hdd`, including
+  everything under the `cephfs-ssd` storage, which is the same root mounted twice.
+  Check a directory with `getfattr -n ceph.dir.layout.pool /mnt/pve/cephfs-hdd/<dir>`
+  (**pve**; "No such attribute" means inherited). Roll back by setting the old pool;
+  no data moves either way, only new files follow the layout.
 
 ## Why there is no config file to restore
 
