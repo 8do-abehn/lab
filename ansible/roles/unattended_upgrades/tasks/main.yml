@@ -47,4 +47,4 @@
     owner: root
     group: root
     mode: "0644"
-  notify: Reload systemd and restart apt-daily-upgrade.timer
+  notify: Reload systemd for the apt-daily-upgrade.timer drop-in

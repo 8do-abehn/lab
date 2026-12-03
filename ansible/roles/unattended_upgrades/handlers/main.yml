@@ -1,9 +1,11 @@
 ---
-# A timer picks up a changed OnCalendar on daemon-reload; the restart makes it
-# recompute the next elapse straight away rather than after the current one.
-- name: Reload systemd and restart apt-daily-upgrade.timer
-  ansible.builtin.systemd:
-    name: apt-daily-upgrade.timer
-    state: restarted
+# daemon-reload is enough: systemd re-reads the drop-in and recomputes the
+# timer's next elapse. Do not restart the timer. apt-daily-upgrade.timer has
+# Persistent=true, so restarting it right after OnCalendar moves later can
+# count the new time as a missed run and fire at once. The first deploy (#732)
+# did that on dns02 (06:00 -> 07:00): unattended-upgrade started the second
+# the timer restarted, instead of at 07:00 behind dns01.
+- name: Reload systemd for the apt-daily-upgrade.timer drop-in
+  ansible.builtin.systemd_service:
     daemon_reload: true
   when: not ansible_check_mode
