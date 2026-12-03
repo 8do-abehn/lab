@@ -1,0 +1,6 @@
+// Managed by Ansible (roles/unattended_upgrades) - do not edit by hand.
+//
+// Turns on the two jobs apt-daily-upgrade.timer runs. Without this file
+// unattended-upgrades is installed but never does anything.
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";

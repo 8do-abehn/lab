@@ -1,0 +1,8 @@
+---
+# unattended_upgrades (#725): the controller, its MongoDB and its Java are
+# upgraded together by hand, in the order UniFi supports. Their repos are
+# not matched origins anyway; this is the backstop if that ever changes.
+unattended_upgrades_package_blacklist:
+  - unifi
+  - mongodb-org
+  - temurin-

@@ -21,3 +21,10 @@ tailscale_serve_services:
 # ceph-fuse watchdog. That watchdog would treat a sick bind mount as a stale
 # FUSE mount, unmount it, and start ceph-fuse on top.
 cephfs_client_enabled: false
+
+# unattended_upgrades (#725): Jellyfin and its ffmpeg only move when chosen,
+# and Mesa is the VAAPI transcoding stack. Jellyfin's own repo is not a
+# matched origin anyway; this is the backstop if that ever changes.
+unattended_upgrades_package_blacklist:
+  - jellyfin
+  - mesa-

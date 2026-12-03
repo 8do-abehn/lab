@@ -1,0 +1,9 @@
+---
+# A timer picks up a changed OnCalendar on daemon-reload; the restart makes it
+# recompute the next elapse straight away rather than after the current one.
+- name: Reload systemd and restart apt-daily-upgrade.timer
+  ansible.builtin.systemd:
+    name: apt-daily-upgrade.timer
+    state: restarted
+    daemon_reload: true
+  when: not ansible_check_mode

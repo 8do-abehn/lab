@@ -43,6 +43,15 @@
         state: restarted
       when: localtime.changed
 
+# Security updates on every apt-based LXC (#725). See
+# roles/unattended_upgrades/README.md for what is and is not upgraded.
+- name: Install security updates automatically on the LXCs
+  hosts: apt_lxcs
+  become: true
+  tags: unattended_upgrades
+  roles:
+    - unattended_upgrades
+
 # Main site playbook - applies roles to all infrastructure
 - name: Configure base Proxmox settings
   hosts: proxmox

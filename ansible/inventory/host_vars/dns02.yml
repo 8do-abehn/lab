@@ -1,0 +1,5 @@
+---
+# unattended_upgrades (#725): 07:00, 90 minutes after dns01, never together.
+# See host_vars/dns01.yml.
+unattended_upgrades_on_calendar: "*-*-* 07:00"
+unattended_upgrades_randomized_delay: "0"

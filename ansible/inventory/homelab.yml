@@ -182,6 +182,26 @@ all:
         # mc03:  # LXC 3006 on pve03, 32GB RAM -- cobblemon
         #   ansible_user: root
 
+    # Every apt-based LXC Ansible can reach, for roles/unattended_upgrades
+    # (#725). Proxmox nodes and pi-burg are not LXCs and are left out.
+    # Not reachable, so set up by hand if at all: mc03 (commented out above),
+    # pbx01 (not on the tailnet), dropbox (hand-configured, see its note
+    # above) and alpine-it-tools (Alpine, no apt).
+    apt_lxcs:
+      children:
+        dns_servers:
+        media_servers:
+        mem0_servers:
+        minecraft_servers:
+        immich_servers:
+        unifi_servers:
+        encoders:
+        claude_hosts:
+        ollama_servers:
+        docker_hosts:
+        readeck_servers:
+        changedetection_servers:
+
     # SLURM Cluster (archived - VMs deleted 2026-01-30)
     # See ansible/archive/slurm-cluster/
 
