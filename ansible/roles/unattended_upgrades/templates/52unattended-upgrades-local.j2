@@ -1,0 +1,24 @@
+// Managed by Ansible (roles/unattended_upgrades) - do not edit by hand.
+//
+// Overrides on top of the package's 50unattended-upgrades, which is left
+// stock so package upgrades can keep updating it. apt reads apt.conf.d in
+// order, so these settings win.
+Unattended-Upgrade::Automatic-Reboot "{{ unattended_upgrades_automatic_reboot | bool | ternary('true', 'false') }}";
+Unattended-Upgrade::Mail "";
+{% if unattended_upgrades_package_blacklist | length > 0 %}
+
+Unattended-Upgrade::Package-Blacklist {
+{% for pkg in unattended_upgrades_package_blacklist %}
+    "{{ pkg }}";
+{% endfor %}
+};
+{% endif %}
+{% if ansible_facts['distribution'] == 'Debian' and unattended_upgrades_debian_security_only | bool %}
+
+// Security only. The stock list adds ${distro_codename}-updates and point
+// releases. Third-party repos (docker, tailscale, pgdg, ...) never match.
+#clear Unattended-Upgrade::Origins-Pattern;
+Unattended-Upgrade::Origins-Pattern {
+    "origin=Debian,codename=${distro_codename}-security,label=Debian-Security";
+};
+{% endif %}

@@ -1,0 +1,8 @@
+# Managed by Ansible (roles/unattended_upgrades) - do not edit by hand.
+#
+# The empty OnCalendar= clears the stock 06:00 first; without it the two
+# schedules would add up and the timer would fire at both.
+[Timer]
+OnCalendar=
+OnCalendar={{ unattended_upgrades_on_calendar }}
+RandomizedDelaySec={{ unattended_upgrades_randomized_delay }}

@@ -1,0 +1,50 @@
+---
+# Automatic security updates on the apt-based LXCs (#725). See
+# defaults/main.yml for the schedule and what gets upgraded.
+
+- name: Fail on hosts without apt
+  ansible.builtin.assert:
+    that: ansible_facts['os_family'] == 'Debian'
+    fail_msg: "unattended_upgrades only supports apt (Debian/Ubuntu), not {{ ansible_facts['os_family'] }}."
+
+- name: Install unattended-upgrades
+  ansible.builtin.apt:
+    name: unattended-upgrades
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Enable the daily package list update and unattended upgrade
+  ansible.builtin.template:
+    src: 20auto-upgrades.j2
+    dest: /etc/apt/apt.conf.d/20auto-upgrades
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Configure what unattended-upgrades installs
+  ansible.builtin.template:
+    src: 52unattended-upgrades-local.j2
+    dest: /etc/apt/apt.conf.d/52unattended-upgrades-local
+    owner: root
+    group: root
+    mode: "0644"
+
+# The unit ships with apt, so it exists whether or not unattended-upgrades is
+# installed yet, and a drop-in leaves the packaged timer itself untouched.
+- name: Create the apt-daily-upgrade.timer drop-in directory
+  ansible.builtin.file:
+    path: /etc/systemd/system/apt-daily-upgrade.timer.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Set when apt-daily-upgrade.timer fires
+  ansible.builtin.template:
+    src: override.conf.j2
+    dest: /etc/systemd/system/apt-daily-upgrade.timer.d/override.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload systemd and restart apt-daily-upgrade.timer

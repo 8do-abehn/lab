@@ -1,0 +1,6 @@
+---
+# unattended_upgrades (#725): dns01 and dns02 are the AdGuard HA pair, so they
+# upgrade at fixed times 90 minutes apart and never inside the same window.
+# An upgrade that breaks AdGuard or Tailscale then takes out one resolver.
+unattended_upgrades_on_calendar: "*-*-* 05:30"
+unattended_upgrades_randomized_delay: "0"

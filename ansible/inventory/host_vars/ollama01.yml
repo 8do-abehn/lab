@@ -1,0 +1,5 @@
+---
+# unattended_upgrades (#725): Mesa NVK is what drives the RTX 3080 Ti. A
+# Mesa update gets tested by hand, not found broken by Open WebUI.
+unattended_upgrades_package_blacklist:
+  - mesa-

@@ -1,0 +1,26 @@
+---
+# Automatic security updates on the apt-based LXCs (#725). The 2026-12-02
+# audit found only encode01 and dropbox patching themselves; the other 15 had
+# nothing installed, so security fixes waited for someone to remember.
+
+# When apt-daily-upgrade.timer fires, which is when unattended-upgrade runs.
+# Rendered as a drop-in that replaces the stock 06:00 + up to 60m. The delay
+# keeps hosts that share a schedule from all hitting the mirrors at once.
+# Times are in the container's own zone: see the README for the UTC hosts.
+unattended_upgrades_on_calendar: "*-*-* 06:00"
+unattended_upgrades_randomized_delay: 30m
+
+# Never reboot by itself. A kernel update means nothing in an LXC (the host's
+# kernel is the one running), and a library update that needs a restart is
+# better found on a quiet evening than at 06:30.
+unattended_upgrades_automatic_reboot: false
+
+# Package name regexes never upgraded unattended, even from a matched origin.
+# Matched from the start of the name, so "mesa-" covers every mesa-* package.
+unattended_upgrades_package_blacklist: []
+
+# On Debian, take only Debian-Security: the stock origins also pull
+# bookworm-updates and point releases, which are bug fixes that can change
+# behaviour. Ubuntu's stock list is already security-only (codename-security
+# plus ESM), so this has no effect there.
+unattended_upgrades_debian_security_only: true
