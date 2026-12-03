@@ -25,6 +25,20 @@ ceph_pools_overlapping_rules:
 # HDD %USE 34.6-36.9% instead of 31-41%.
 ceph_pools_balancer_upmap_max_deviation: 1
 
+# CephFS directories whose new files go to a specific data pool. The fs root
+# writes to cephfs_hdd, and the Proxmox storages "cephfs-ssd" and "cephfs-hdd"
+# both mount that same root, so the name of the mount says nothing about the
+# media. A layout only applies to files created after it is set; existing files
+# stay where they are until rewritten.
+# riplab: the raw -> encoded -> publish work dir (147G, transient). Single-stream
+# writes measured 44 MB/s on cephfs_hdd and 158 MB/s on cephfs_ssd (2026-12-02),
+# so the HDD pool, not the 1 GbE upload path, was the slowest hop. Publishing
+# copies (cp) into the library, so library files still land on cephfs_hdd.
+ceph_pools_cephfs_mount: /mnt/pve/cephfs-hdd
+ceph_pools_dir_layouts:
+  - path: riplab
+    pool: cephfs_ssd
+
 # Where each run that changes something records the cluster state it started from
 # (pool details, CRUSH rules and binary crushmap, config database, osdmap, upmaps,
 # balancer score), one timestamped directory per run. A few hundred KiB each.
