@@ -23,3 +23,10 @@ claude_packages:
 # The native installer puts the binary here and keeps it updated itself, so
 # the role only makes sure it is installed and never pins a version.
 claude_install_url: https://claude.ai/install.sh
+
+# Remote Control server, run by systemd so it survives reboots and crashes.
+# Sessions started from the phone open in this folder; it must already be
+# trusted (run `claude` there once by hand). Only one server per folder, so
+# stop any `claude remote-control` in tmux here before the unit starts.
+claude_rc_dir: "/home/{{ claude_user }}/git"
+claude_rc_name: Lab

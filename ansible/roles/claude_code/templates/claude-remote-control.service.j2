@@ -1,0 +1,25 @@
+[Unit]
+Description=Claude Code Remote Control server (#575)
+After=network-online.target tailscaled.service
+Wants=network-online.target
+# Login is done by hand on the box. Until then there is nothing to serve, and
+# starting anyway would just restart-loop on an auth error.
+ConditionPathExists=/home/{{ claude_user }}/.claude/.credentials.json
+
+[Service]
+Type=simple
+User={{ claude_user }}
+WorkingDirectory={{ claude_rc_dir }}
+# The native installer keeps the binary in ~/.local/bin, which isn't on
+# systemd's default PATH; sessions need it to find claude, gh and git.
+Environment=PATH=/home/{{ claude_user }}/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/home/{{ claude_user }}/.local/bin/claude remote-control --name {{ claude_rc_name }}
+# always, not on-failure: the binary updates itself, and a clean exit should
+# still come back so the phone never loses the server.
+Restart=always
+RestartSec=10
+StartLimitBurst=10
+StartLimitIntervalSec=600
+
+[Install]
+WantedBy=multi-user.target

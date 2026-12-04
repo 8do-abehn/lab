@@ -39,3 +39,29 @@
   become: true
   become_user: "{{ claude_user }}"
   when: not (ansible_check_mode and claude_user_result is changed)
+
+- name: Install the Remote Control server unit
+  ansible.builtin.template:
+    src: claude-remote-control.service.j2
+    dest: /etc/systemd/system/claude-remote-control.service
+    owner: root
+    group: root
+    mode: "0644"
+  register: claude_rc_unit
+
+# In check mode the unit above was not actually written, so systemd cannot be
+# asked about it on a host that doesn't have it yet. stat works in check mode.
+- name: Check whether the Remote Control unit is already installed
+  ansible.builtin.stat:
+    path: /etc/systemd/system/claude-remote-control.service
+  register: claude_rc_unit_stat
+
+# A restart here also drops any phone session the server spawned, which is the
+# price of picking up a changed unit; unchanged runs just make sure it's up.
+- name: Enable and start the Remote Control server
+  ansible.builtin.systemd:
+    name: claude-remote-control
+    state: "{{ 'restarted' if claude_rc_unit is changed else 'started' }}"
+    enabled: true
+    daemon_reload: true
+  when: claude_rc_unit_stat.stat.exists or not ansible_check_mode
