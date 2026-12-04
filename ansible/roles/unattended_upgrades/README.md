@@ -15,6 +15,14 @@ What it does:
 - a drop-in, `apt-daily-upgrade.timer.d/override.conf`, sets when it runs:
   `unattended_upgrades_on_calendar` (default 06:00) plus up to
   `unattended_upgrades_randomized_delay` (default 30m)
+- `apt.conf.d/80acquire-timeouts` bounds every apt download on the host
+  (#738): `Acquire::http::Timeout` and `Acquire::https::Timeout`
+  (`unattended_upgrades_acquire_timeout`, default 30s without progress) and
+  `Acquire::Retries` (`unattended_upgrades_acquire_retries`, default 3). It
+  applies to anything that runs apt, not only unattended-upgrades. On
+  2026-11-30 netdata-updater's daily `apt-get update` on dns01 stalled on a
+  dead connection and held `/var/lib/apt/lists/lock` for 2.5 days, which
+  blocked unattended-upgrades and an Ansible deploy
 
 ## What gets upgraded
 
@@ -53,6 +61,7 @@ Central.
 ## Check it on a host
 
 ```
+apt-config dump | grep -E 'Acquire::(http|https)::Timeout|Acquire::Retries'
 unattended-upgrade --dry-run --debug 2>&1 | grep -E 'Allowed origins|Packages that will be upgraded'
 systemctl list-timers apt-daily-upgrade.timer
 tail /var/log/unattended-upgrades/unattended-upgrades.log
