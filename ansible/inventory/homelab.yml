@@ -171,7 +171,8 @@ all:
           # No ansible_host: MagicDNS name, so CI goes through Tailscale SSH.
 
     # Minecraft Servers (Docker in LXCs). All three are running again as of
-    # 2026-09-12. mc03 stays commented out until its config is reviewed.
+    # 2026-09-12. mc03 stays commented out until its config is reviewed
+    # (it is in apt_lxcs below for security updates only).
     # Node placement is HA-managed and drifts; these are as of 2026-10-04.
     minecraft_servers:
       hosts:
@@ -184,10 +185,31 @@ all:
 
     # Every apt-based LXC Ansible can reach, for roles/unattended_upgrades
     # (#725). Proxmox nodes and pi-burg are not LXCs and are left out.
-    # Not reachable, so set up by hand if at all: mc03 (commented out above),
-    # pbx01 (not on the tailnet), dropbox (hand-configured, see its note
-    # above) and alpine-it-tools (Alpine, no apt).
+    # mc03 is listed directly below, not through minecraft_servers, so only
+    # this role (and the hosts: all plays: timezone, netdata) touch it.
+    # Not covered by the role: pbx01 and dropbox (not on the tailnet, both
+    # hand-configured, see their notes) and alpine-it-tools (Alpine, no apt).
+    #
+    # Not managed by Ansible: pbx01, LXC 3019 on pve03 (VLAN 70, DHCP,
+    # 10.150.70.17). Asterisk 22 for the kids' home phone (#683), built from
+    # source in /usr/src/asterisk, so no asterisk package for apt to upgrade.
+    # Debian 13, UTC. Not on the tailnet, so CI cannot reach it.
+    # Hand-applied 2026-12-04 (lives only on the box; snapshot
+    # prepatch-uu-20261204 taken first): installed unattended-upgrades and
+    # copied this role's three files with its defaults (security only, no
+    # reboot, no blacklist, 06:00 UTC + up to 30m): apt.conf.d/20auto-upgrades,
+    # apt.conf.d/52unattended-upgrades-local and
+    # systemd/system/apt-daily-upgrade.timer.d/override.conf. No blacklist: a
+    # library fix (openssl etc.) does not restart Asterisk, so calls are not
+    # dropped; Asterisk keeps the old library until its next restart.
+    # Re-copy by hand if the role's templates change.
     apt_lxcs:
+      hosts:
+        # LXC 3006 on pve03, cobblemon. Kept out of minecraft_servers until its
+        # Minecraft config (host_vars/mc03.yml) is reviewed, so the minecraft
+        # role never runs here. MagicDNS name, Tailscale SSH (tag:minecraft).
+        mc03:
+          ansible_user: root
       children:
         dns_servers:
         media_servers:
