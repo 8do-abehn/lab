@@ -1,0 +1,12 @@
+// Managed by Ansible (roles/unattended_upgrades) - do not edit by hand.
+//
+// Bounds every apt download on this host: apt-get update from cron jobs
+// (netdata-updater), apt-daily.timer, and Ansible's own apt tasks. A stalled
+// download holds /var/lib/apt/lists/lock until it ends, which blocks every
+// other apt run (#738: dns01, 2.5 days in Dec 2026). Set here so the bound is
+// explicit and shorter than apt's built-in default.
+// Timeout is seconds without progress on a connection; Retries re-tries a
+// failed download before apt gives up on it.
+Acquire::http::Timeout "{{ unattended_upgrades_acquire_timeout }}";
+Acquire::https::Timeout "{{ unattended_upgrades_acquire_timeout }}";
+Acquire::Retries "{{ unattended_upgrades_acquire_retries }}";

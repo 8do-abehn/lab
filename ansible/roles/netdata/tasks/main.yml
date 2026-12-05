@@ -120,18 +120,55 @@
   notify: Reload netdata claiming
   no_log: true
 
-- name: Check if netdata-updater script exists
+# Netdata's own `--enable-auto-updates` picks /etc/cron.daily whenever it
+# exists, and cron never stops a job that hangs. On 2026-11-30 the updater's
+# apt-get update on dns01 stalled for 2.5 days holding the apt lock (#738).
+# The package also ships a systemd timer for the same script; as a service
+# it can get a hard time limit, and systemd kills every process it started
+# (apt's download helpers too) when the limit is hit.
+- name: Check for the packaged netdata-updater timer
   ansible.builtin.stat:
-    path: /usr/libexec/netdata/netdata-updater.sh
-  register: netdata_updater_script
+    path: /usr/lib/systemd/system/netdata-updater.timer
+  register: netdata_updater_timer
 
-- name: Enable netdata auto-updates
-  ansible.builtin.command: /usr/libexec/netdata/netdata-updater.sh --enable-auto-updates
-  args:
-    creates: /etc/cron.daily/netdata-updater
-  when:
-    - netdata_enable_auto_updates
-    - netdata_updater_script.stat.exists
+- name: Remove the cron.daily netdata updater
+  ansible.builtin.file:
+    path: /etc/cron.daily/netdata-updater
+    state: absent
+  when: netdata_updater_timer.stat.exists
+
+- name: Create the netdata-updater.service drop-in directory
+  ansible.builtin.file:
+    path: /etc/systemd/system/netdata-updater.service.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  when: netdata_updater_timer.stat.exists
+
+- name: Cap how long a netdata update can run
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/netdata-updater.service.d/timeout.conf
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      # Managed by Ansible (roles/netdata) - see #738.
+      # The script sleeps up to 1h first, then runs apt. Past this limit
+      # systemd stops it and everything it started, and the run is marked
+      # failed in the journal.
+      [Service]
+      TimeoutStartSec={{ netdata_updater_timeout }}
+  register: netdata_updater_dropin
+  when: netdata_updater_timer.stat.exists
+
+- name: Enable or disable the netdata-updater timer
+  ansible.builtin.systemd:
+    name: netdata-updater.timer
+    enabled: "{{ netdata_enable_auto_updates }}"
+    state: "{{ 'started' if netdata_enable_auto_updates else 'stopped' }}"
+    daemon_reload: "{{ netdata_updater_dropin is changed }}"
+  when: netdata_updater_timer.stat.exists
 
 - name: Ensure netdata service is started and enabled
   ansible.builtin.systemd:

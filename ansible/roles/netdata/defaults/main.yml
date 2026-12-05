@@ -4,4 +4,10 @@ netdata_repo_version: "5-5"
 netdata_claim_url: https://app.netdata.cloud
 netdata_claim_token: "{{ vault_netdata_claim_token }}" # Set per host group or leave empty to skip claiming
 netdata_claim_rooms: "{{ vault_netdata_default_claim_rooms }}" # Set per host group or leave empty to skip claiming
+# Daily Netdata updates via the packaged netdata-updater.timer (midnight,
+# plus up to 1h of random delay inside the script). false stops the timer and
+# leaves updates to this role's `state: latest` runs.
 netdata_enable_auto_updates: true
+# Hard limit on one updater run, jitter sleep included (#738). systemd time
+# span, e.g. 3h or 90min.
+netdata_updater_timeout: 3h

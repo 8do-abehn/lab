@@ -30,6 +30,16 @@
     group: root
     mode: "0644"
 
+# Not unattended-upgrades config as such, but this role is the one on every
+# apt LXC, and a hung apt-get update blocks unattended-upgrades too (#738).
+- name: Time out stalled apt downloads
+  ansible.builtin.template:
+    src: 80acquire-timeouts.j2
+    dest: /etc/apt/apt.conf.d/80acquire-timeouts
+    owner: root
+    group: root
+    mode: "0644"
+
 # The unit ships with apt, so it exists whether or not unattended-upgrades is
 # installed yet, and a drop-in leaves the packaged timer itself untouched.
 - name: Create the apt-daily-upgrade.timer drop-in directory

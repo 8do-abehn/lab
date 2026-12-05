@@ -24,3 +24,11 @@ unattended_upgrades_package_blacklist: []
 # behaviour. Ubuntu's stock list is already security-only (codename-security
 # plus ESM), so this has no effect there.
 unattended_upgrades_debian_security_only: true
+
+# Bound on apt downloads for anything running apt on the host, not just
+# unattended-upgrades (#738). A stalled mirror connection made netdata-updater's
+# apt-get update hang on dns01 for 2.5 days, holding the apt lock and blocking
+# unattended upgrades and an Ansible deploy. Timeout is in seconds; Retries is
+# how many extra tries a failed download gets.
+unattended_upgrades_acquire_timeout: 30
+unattended_upgrades_acquire_retries: 3
