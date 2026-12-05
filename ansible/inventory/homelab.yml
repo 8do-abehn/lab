@@ -198,8 +198,9 @@ all:
     # prepatch-uu-20261204 taken first): installed unattended-upgrades and
     # copied this role's three files with its defaults (security only, no
     # reboot, no blacklist, 06:00 UTC + up to 30m): apt.conf.d/20auto-upgrades,
-    # apt.conf.d/52unattended-upgrades-local and
-    # systemd/system/apt-daily-upgrade.timer.d/override.conf. No blacklist: a
+    # apt.conf.d/52unattended-upgrades-local,
+    # systemd/system/apt-daily-upgrade.timer.d/override.conf and (#739)
+    # apt.conf.d/80acquire-timeouts. No blacklist: a
     # library fix (openssl etc.) does not restart Asterisk, so calls are not
     # dropped; Asterisk keeps the old library until its next restart.
     # Re-copy by hand if the role's templates change.

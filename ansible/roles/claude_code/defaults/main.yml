@@ -33,7 +33,8 @@ claude_rc_name: Lab
 
 # tmux session started at boot running `claude --continue --remote-control`,
 # so the terminal conversation comes back after a reboot. --continue picks the
-# newest conversation in claude_tmux_dir; phone sessions also open in
-# claude_rc_dir, so if the two folders match, the newest may be a phone one.
+# newest terminal conversation in claude_tmux_dir. Phone sessions also open in
+# claude_rc_dir but are skipped: on the 2026-12-04 reboot test it reopened the
+# Nov 28 terminal conversation over newer phone ones (#575).
 claude_tmux_session: main
 claude_tmux_dir: "{{ claude_rc_dir }}"
