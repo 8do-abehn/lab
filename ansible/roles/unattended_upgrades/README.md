@@ -52,9 +52,14 @@ Central.
 
 ## Not covered
 
-- mc03 (commented out of the inventory), pbx01 (not on the tailnet) and
-  alpine-it-tools (no apt) are not reachable by this role.
-- dropbox is configured by hand (see its note in the inventory).
+- pbx01 is not on the tailnet, so this role's files were copied onto it by
+  hand on 2026-12-04 (see its note in the inventory). Re-copy them if the
+  templates change.
+- dropbox is configured by hand too (see its note in the inventory). It has
+  automatic security updates but not `80acquire-timeouts`.
+- alpine-it-tools has no apt.
+- mc03 is covered: it sits directly under `apt_lxcs`, outside
+  `minecraft_servers` (#740).
 - The backlog of updates pending before this role was cleared by hand on
   2026-12-02, so the first run here only installs new fixes.
 
