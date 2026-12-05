@@ -30,3 +30,10 @@ claude_install_url: https://claude.ai/install.sh
 # stop any `claude remote-control` in tmux here before the unit starts.
 claude_rc_dir: "/home/{{ claude_user }}/git"
 claude_rc_name: Lab
+
+# tmux session started at boot running `claude --continue --remote-control`,
+# so the terminal conversation comes back after a reboot. --continue picks the
+# newest conversation in claude_tmux_dir; phone sessions also open in
+# claude_rc_dir, so if the two folders match, the newest may be a phone one.
+claude_tmux_session: main
+claude_tmux_dir: "{{ claude_rc_dir }}"

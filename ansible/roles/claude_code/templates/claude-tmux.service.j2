@@ -1,0 +1,25 @@
+[Unit]
+Description=tmux session "{{ claude_tmux_session }}" running Claude Code (#575)
+After=network-online.target tailscaled.service
+Wants=network-online.target
+# Same as the Remote Control unit: nothing useful to run until someone has
+# logged in by hand.
+ConditionPathExists=/home/{{ claude_user }}/.claude/.credentials.json
+
+[Service]
+# oneshot + RemainAfterExit: tmux forks its server and returns, and the server
+# stays in this unit's cgroup, so stopping the unit (shutdown) ends the session.
+Type=oneshot
+RemainAfterExit=yes
+User={{ claude_user }}
+WorkingDirectory={{ claude_tmux_dir }}
+Environment=PATH=/home/{{ claude_user }}/.local/bin:/usr/local/bin:/usr/bin:/bin
+# Leave an existing session alone (one started by hand over SSH, or a
+# re-run of the role), so starting the unit never kills work.
+# --continue reopens the newest conversation in this folder; `exec bash`
+# keeps the window open if claude exits, instead of ending the session.
+ExecStart=/bin/sh -c 'tmux has-session -t {{ claude_tmux_session }} 2>/dev/null || tmux new-session -d -s {{ claude_tmux_session }} -c {{ claude_tmux_dir }} "claude --continue --remote-control; exec bash"'
+ExecStop=/bin/sh -c 'tmux kill-session -t {{ claude_tmux_session }} 2>/dev/null || true'
+
+[Install]
+WantedBy=multi-user.target
