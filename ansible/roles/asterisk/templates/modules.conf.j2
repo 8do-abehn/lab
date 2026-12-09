@@ -9,6 +9,13 @@ autoload = no
 load = app_system.so          ; System(): the 911 alert
 load = codec_alaw.so          ; alaw is in asterisk_codecs
 load = res_clioriginate.so    ; "channel originate" for testing, root CLI only
+{% if asterisk_voice_assistant.extension is defined %}
+load = res_audiosocket.so     ; voice assistant (#759)
+load = app_audiosocket.so
+{% endif %}
+{% if asterisk_trunk_enabled %}
+load = func_dialplan.so       ; DIALPLAN_EXISTS: inbound caller allowlist (#757)
+{% endif %}
 
 ; From make basic-pbx, minus cdr_custom.so (fails on 22: needs
 ; res_cdrel_custom, and nothing here reads CDRs)

@@ -3,6 +3,8 @@
 ; [from-kids]; everything else gets "cannot be completed as dialed".
 {% set kids = asterisk_extensions | selectattr('role', 'equalto', 'kids') | map(attribute='number') | list %}
 {% set parents = asterisk_extensions | selectattr('role', 'equalto', 'parent') | map(attribute='number') | list %}
+{% set va = asterisk_voice_assistant %}
+{% set emergency = 'emergency,${EXTEN},1' if asterisk_trunk_enabled else 'no-911,s,1' %}
 
 [general]
 static=yes
@@ -11,8 +13,9 @@ clearglobalvars=no
 
 [globals]
 
-{% if not asterisk_quiet_hours_parents_bypass %}
-; Calls to a kids' phone that are subject to quiet hours go through here.
+{% if asterisk_trunk_enabled or not asterisk_quiet_hours_parents_bypass %}
+; Calls to a kids' phone that are subject to quiet hours go through here:
+; outside callers always{{ '' if asterisk_quiet_hours_parents_bypass else ', parents too' }}.
 [ring-kids]
 exten => s,1,NoOp(Ring ${ARG1} unless it is quiet hours)
 {% for window in asterisk_quiet_hours %}
@@ -25,6 +28,51 @@ exten => s,1,NoOp(Ring ${ARG1} unless it is quiet hours)
  same => n,Return()
 {% endif %}
 
+{% if asterisk_trunk_enabled %}
+; 911 for real, through the trunk, with the number whose E911 address is
+; registered at the provider. The parents still get an alert, in the
+; background so it never delays the call. No commas in the System() text: a
+; comma ends the application's argument. 933 reads back the registered
+; address (the provider's E911 test line), with no alert.
+[emergency]
+exten => 911,1,System(/usr/local/bin/pbx-alert "911 was dialed from extension ${CALLERID(num)} and sent to emergency services." &)
+ same => n,Set(CALLERID(all)="{{ asterisk_trunk_callerid_name }}" <{{ asterisk_trunk_did }}>)
+ same => n,Dial(PJSIP/911@trunk)
+ same => n,Hangup()
+exten => 933,1,Set(CALLERID(all)="{{ asterisk_trunk_callerid_name }}" <{{ asterisk_trunk_did }}>)
+ same => n,Dial(PJSIP/933@trunk)
+ same => n,Hangup()
+
+; Outside calls, with the home number as caller ID. ARG1 is 11 digits.
+[dial-out]
+exten => s,1,Set(CALLERID(all)="{{ asterisk_trunk_callerid_name }}" <{{ asterisk_trunk_did }}>)
+ same => n,Dial(PJSIP/${ARG1}@trunk,60)
+ same => n,Return()
+
+; Family numbers: the only outside numbers the kids may dial, and the only
+; callers who ring the kids' phone. One extension per number, so an inbound
+; caller ID can be checked with DIALPLAN_EXISTS.
+[family]
+{% for f in asterisk_family_numbers %}
+exten => {{ f.number }},1,NoOp({{ f.name }})
+{% endfor %}
+
+; Inbound from the trunk. voip.ms sends the request to "inbound" (the
+; registration's contact_user); any other request user is treated the same.
+[from-trunk]
+exten => inbound,1,NoOp(Outside call from ${CALLERID(num)})
+ same => n,Set(FROM=${CALLERID(num):-10})
+ same => n,GotoIf(${DIALPLAN_EXISTS(family,${FROM},1)}?allowed)
+ same => n,Answer()
+ same => n,Wait(1)
+ same => n,Playback(im-sorry&vm-isunavail)
+ same => n,Hangup()
+ same => n(allowed),Gosub(ring-kids,s,1({{ kids | join('&PJSIP/') }}))
+ same => n,Hangup()
+exten => _X.,1,Goto(inbound,1)
+exten => _+X.,1,Goto(inbound,1)
+
+{% else %}
 ; 911 with no SIP trunk: tell the caller it did not go through, and alert the
 ; parents. The alert runs in the background so the message plays at once.
 ; No commas in the System() text: a comma ends the application's argument.
@@ -38,6 +86,7 @@ exten => s,1,NoOp(911 dialed by ${CALLERID(num)} with no trunk to send it to)
  same => n,Playback({{ asterisk_no_911_sound }})
  same => n,Hangup()
 
+{% endif %}
 [from-kids]
 ; Speed dials
 {% for digit, targets in asterisk_speed_dials | dictsort %}
@@ -51,7 +100,18 @@ exten => {{ ext }},1,Dial(PJSIP/{{ ext }},{{ asterisk_ring_seconds }})
  same => n,Hangup()
 {% endfor %}
 
-exten => 911,1,Goto(no-911,s,1)
+exten => 911,1,Goto({{ emergency }})
+{% if asterisk_trunk_enabled %}
+exten => 933,1,Goto({{ emergency }})
+
+; Family numbers, dialed as 10 or 11 digits
+{% for f in asterisk_family_numbers %}
+exten => {{ f.number }},1,Gosub(dial-out,s,1(1{{ f.number }}))
+ same => n,Hangup()
+exten => 1{{ f.number }},1,Gosub(dial-out,s,1(1{{ f.number }}))
+ same => n,Hangup()
+{% endfor %}
+{% endif %}
 
 ; Anything else: one digit or several
 exten => _X,1,Goto(not-allowed,s,1)
@@ -71,8 +131,28 @@ exten => {{ ext }},1,Gosub(ring-kids,s,1({{ ext }}))
 exten => {{ ext }},1,Dial(PJSIP/{{ ext }},{{ asterisk_ring_seconds }})
  same => n,Hangup()
 {% endfor %}
+{% if va.extension is defined %}
 
-exten => 911,1,Goto(no-911,s,1)
+; Voice assistant (#759), only for the extensions in allowed_callers
+exten => {{ va.extension }},1,GotoIf($[{% for c in va.allowed_callers %}"${CALLERID(num)}" = "{{ c }}"{{ ' | ' if not loop.last }}{% endfor %}]?ok)
+ same => n,Goto(not-allowed,s,1)
+ same => n(ok),Answer()
+ same => n,AudioSocket({{ va.uuid }},{{ va.host }}:{{ va.port | default(9092) }})
+ same => n,Hangup()
+{% endif %}
+
+exten => 911,1,Goto({{ emergency }})
+{% if asterisk_trunk_enabled %}
+exten => 933,1,Goto({{ emergency }})
+{% if asterisk_parents_dial_out %}
+
+; Any US number. The provider sub-account has international calling off.
+exten => _NXXNXXXXXX,1,Gosub(dial-out,s,1(1${EXTEN}))
+ same => n,Hangup()
+exten => _1NXXNXXXXXX,1,Gosub(dial-out,s,1(${EXTEN}))
+ same => n,Hangup()
+{% endif %}
+{% endif %}
 
 exten => _X,1,Goto(not-allowed,s,1)
 exten => _X.,1,Goto(not-allowed,s,1)

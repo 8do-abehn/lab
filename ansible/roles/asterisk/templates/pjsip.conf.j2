@@ -15,6 +15,58 @@ bind=0.0.0.0:5060
 local_net={{ net }}
 {% endfor %}
 
+{% if asterisk_trunk_enabled %}
+; ---- SIP trunk to {{ asterisk_trunk_server }} (#757)
+; pbx01 registers out, so the router needs no port forward. Inbound calls are
+; accepted only from the provider's server (identify), and land in
+; [from-trunk] with the request user "inbound".
+[trunk-reg]
+type=registration
+transport=transport-udp
+outbound_auth=trunk-auth
+server_uri=sip:{{ asterisk_trunk_server }}:5060
+client_uri=sip:{{ asterisk_trunk_username }}@{{ asterisk_trunk_server }}:5060
+contact_user=inbound
+expiration=300
+retry_interval=60
+forbidden_retry_interval=600
+max_retries=10000
+line=yes
+endpoint=trunk
+
+[trunk-auth]
+type=auth
+auth_type=userpass
+username={{ asterisk_trunk_username }}
+password={{ asterisk_trunk_password }}
+
+[trunk]
+type=aor
+contact=sip:{{ asterisk_trunk_server }}:5060
+; Keeps the router's NAT mapping for the registration open between calls.
+qualify_frequency=30
+
+[trunk]
+type=endpoint
+transport=transport-udp
+context=from-trunk
+disallow=all
+allow=ulaw
+outbound_auth=trunk-auth
+aors=trunk
+from_user={{ asterisk_trunk_username }}
+from_domain={{ asterisk_trunk_server }}
+direct_media=no
+rtp_symmetric=yes
+force_rport=yes
+rewrite_contact=yes
+
+[trunk]
+type=identify
+endpoint=trunk
+match={{ asterisk_trunk_server }}
+
+{% endif %}
 {% for ext in asterisk_extensions %}
 ; ---- {{ ext.number }}: {{ ext.name }} ({{ ext.role }})
 [{{ ext.number }}]

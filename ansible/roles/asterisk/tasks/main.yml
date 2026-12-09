@@ -40,6 +40,34 @@
   loop_control:
     label: "{{ item.0.key }} -> {{ item.1 }}"
 
+# A trunk with a missing credential would register-loop, and a wrong number
+# would send 911 out with a caller ID that has no E911 address behind it.
+- name: Fail if the trunk is on without its settings
+  ansible.builtin.assert:
+    that:
+      - asterisk_trunk_username | length > 0
+      - asterisk_trunk_password | length >= 12
+      - asterisk_trunk_did is match('^[2-9][0-9]{9}$')
+    fail_msg: >-
+      asterisk_trunk_enabled is true, so vault.yml needs vault_voipms_username,
+      vault_voipms_password and vault_voipms_did (10 digits, the number with the
+      E911 address).
+    quiet: true
+  when: asterisk_trunk_enabled
+  no_log: true
+
+- name: Fail if a family number is not 10 digits
+  ansible.builtin.assert:
+    that:
+      - item.name is defined
+      - item.number | string is match('^[2-9][0-9]{9}$')
+    fail_msg: Every entry in vault_asterisk_family_numbers needs a name and a 10-digit number.
+    quiet: true
+  loop: "{{ asterisk_family_numbers }}"
+  loop_control:
+    label: "{{ item.name | default('?') }}"
+  no_log: true
+
 - name: Install pipx for Apprise
   ansible.builtin.apt:
     name: pipx
@@ -119,6 +147,8 @@
   register: asterisk_pjsip
   no_log: true
 
+# no_log: with a trunk, the dialplan holds the home and family phone numbers,
+# and CI's --check --diff output is a public log.
 - name: Deploy extensions.conf (dialplan)
   ansible.builtin.template:
     src: extensions.conf.j2
@@ -127,6 +157,7 @@
     group: asterisk
     mode: "0640"
   register: asterisk_dialplan
+  no_log: true
 
 - name: Deploy rtp.conf (audio port range)
   ansible.builtin.template:
@@ -211,3 +242,16 @@
   loop_control:
     label: "{{ item.number }}"
   when: not ansible_check_mode
+
+# Registration is what lets the provider deliver calls and 911 callbacks. A
+# wrong password or a router mangling SIP shows up here, not at deploy time.
+- name: Wait for the trunk to register
+  ansible.builtin.command: asterisk -rx "pjsip show registrations"
+  register: asterisk_trunk_registration
+  changed_when: false
+  retries: 12
+  delay: 5
+  until: asterisk_trunk_registration.stdout is search('trunk-reg/\S+\s+trunk-auth\s+Registered')
+  when:
+    - asterisk_trunk_enabled
+    - not ansible_check_mode
