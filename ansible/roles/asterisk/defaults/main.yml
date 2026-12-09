@@ -48,5 +48,37 @@ asterisk_quiet_hours_parents_bypass: true
 # has been told that you tried." Made with macOS `say` (README.md, "911").
 asterisk_no_911_sound: "custom/no-911"
 
+# Voice assistant (#759): an extension that hands the call to an AudioSocket
+# service (assistant.py on ollama01). Empty = no such extension.
+#   extension: "200"
+#   host: <assistant LAN address>
+#   port: 9092
+#   allowed_callers: ["101"]
+#   uuid: any fixed UUID; AudioSocket requires one, the service ignores it
+asterisk_voice_assistant: {}
+
+# SIP trunk with E911 (#757). Off until the provider account, number and E911
+# address exist. With it on, 911 and 933 go out for real, the kids can dial
+# asterisk_family_numbers, and those numbers can ring the kids' phone.
+asterisk_trunk_enabled: false
+# voip.ms sub-account (not the main account) and the server it registers to,
+# which should be the POP the number is routed through.
+asterisk_trunk_server: chicago1.voip.ms
+asterisk_trunk_username: "{{ vault_voipms_username | default('') }}"
+asterisk_trunk_password: "{{ vault_voipms_password | default('') }}"
+# The number (10 digits), with E911 registered to the home address at the
+# provider. Sent as caller ID on every outside call, 911 included. Personal
+# data, so it lives in the vault.
+asterisk_trunk_did: "{{ vault_voipms_did | default('') }}"
+asterisk_trunk_callerid_name: Home
+
+# Family numbers: what the kids may dial, and who may ring the kids' phone.
+# 10 digits each. Personal data, so they live in the vault, not the repo:
+#   vault_asterisk_family_numbers: [{name: Grandma, number: "7155550123"}]
+asterisk_family_numbers: "{{ vault_asterisk_family_numbers | default([]) }}"
+
+# Let parents' extensions dial any US number through the trunk.
+asterisk_parents_dial_out: true
+
 # Alerts (911 dialed). Same Apprise target as the backup and SMART alerts.
 asterisk_apprise_urls: "{{ vault_backup_apprise_urls | default('') }}"

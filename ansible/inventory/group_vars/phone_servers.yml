@@ -30,6 +30,16 @@ asterisk_extensions:
     name: Dad
     role: parent
 
+# Dial 200 from 101 to talk to the local voice assistant on ollama01 (#759).
+# host is ollama01's LAN address (VLAN 60, reached from pbx01 on VLAN 70);
+# its voice_guard firewall accepts AudioSocket only from pbx01.
+asterisk_voice_assistant:
+  extension: "200"
+  host: 10.150.60.56
+  port: 9092
+  allowed_callers: ["101"]
+  uuid: 9c4e2f1a-7b3d-4e8a-9f60-2d1c5b7a8e33
+
 # Single key on the kids' phone -> extensions to ring. Several extensions ring
 # at once and the first to answer gets the call.
 asterisk_speed_dials:

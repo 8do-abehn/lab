@@ -29,14 +29,58 @@ and `vault.yml`.
 |---|---|
 | `1`, `2`, `0` | Speed dials (`asterisk_speed_dials`). `0` rings both parents |
 | A parent's extension | Rings that parent |
-| `911` | Plays "use a cell phone to call 911" twice and sends an Apprise alert. **It does not reach 911.** |
+| `911` | Trunk on: real 911 with the home number and its E911 address, plus an Apprise alert. Trunk off: "use a cell phone to call 911" twice and the alert. **Without the trunk it does not reach 911.** |
+| `933` | Trunk on only: the provider's E911 test line, which reads back the registered address |
+| A family number (10 or 11 digits) | Trunk on only: calls out with the home number as caller ID |
 | Anything else | "Your call cannot be completed as dialed" |
 
 Quiet hours (`asterisk_quiet_hours`, default 20:00-07:00) stop calls to the
 kids' phone from ringing; the caller hears "is unavailable". Parents ring
 through regardless while `asterisk_quiet_hours_parents_bypass` is true (the
-default), so until a SIP trunk brings outside callers (#757), nothing is
-subject to quiet hours.
+default), so in practice quiet hours apply to outside family callers.
+
+## Outside line (SIP trunk, #757)
+
+`asterisk_trunk_enabled: true` turns on a voip.ms trunk. pbx01 registers out
+to `asterisk_trunk_server` (no port forward), and only that server is accepted
+for inbound calls.
+
+- **Outbound:** the kids may dial only `asterisk_family_numbers`; parents may
+  dial any US number (`asterisk_parents_dial_out`). The voip.ms sub-account must
+  have international calling disabled.
+- **Inbound:** a caller whose number is in `asterisk_family_numbers` rings the
+  kids' phone (quiet hours apply); anyone else hears "is unavailable".
+- **911 / 933:** out through the trunk with the home number as caller ID, so the
+  dispatcher gets the E911 address registered at voip.ms. Test with 933 after
+  any change to the number or address, never with 911.
+
+Secrets and personal data stay in `vault.yml` (the repo is public):
+
+```yaml
+vault_voipms_username: "<sub-account, e.g. 123456_pbx01>"
+vault_voipms_password: "<sub-account password>"
+vault_voipms_did: "<10-digit number with the E911 address>"
+vault_asterisk_family_numbers:
+  - {name: Grandma, number: "<10 digits>"}
+```
+
+The dialplan and SIP config tasks are `no_log`, because they render these
+values and CI's `--check --diff` log is public.
+
+**voip.ms side:** fund the account and turn on auto-recharge (a $0 balance can
+stop 911); order the DID per-minute on the chosen POP; register the E911
+address on it; create a sub-account (username/password auth, international
+off, caller ID = the DID); route the DID to that sub-account.
+
+**If calls connect but audio is one-way:** pbx01 is behind the router's NAT and
+advertises its private address. Check the router has no SIP ALG mangling
+packets, then consider `external_media_address` on the transport.
+
+## Voice assistant (#759)
+
+`asterisk_voice_assistant` adds an extension (200) that hands the call to the
+AudioSocket service on ollama01, only for `allowed_callers`. It loads
+`res_audiosocket` and `app_audiosocket`.
 
 The ATA waits for its inter-digit timeout (about 4 s) before sending a single
 digit. To make speed dials instant, add `1|2|0` to the start of the HT802's
@@ -44,8 +88,8 @@ Dial Plan for port 1, for example `{ 1 | 2 | 0 | x+ | *x+ }`.
 
 ## 911
 
-There is no SIP trunk, so 911 cannot work. The dialplan makes sure it never
-fails silently: the caller hears a message and the parents get an alert.
+Without the trunk, 911 cannot work. The dialplan makes sure it never fails
+silently: the caller hears a message and the parents get an alert.
 
 The message is `files/no-911.wav`, deployed to `sounds/en/custom/`. It was made
 with macOS text-to-speech; to change the wording, regenerate it in the same
