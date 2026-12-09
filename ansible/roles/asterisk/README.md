@@ -29,11 +29,14 @@ and `vault.yml`.
 |---|---|
 | `1`, `2`, `0` | Speed dials (`asterisk_speed_dials`). `0` rings both parents |
 | A parent's extension | Rings that parent |
-| `911` | Plays "cannot be completed", then sends an Apprise alert. **It does not reach 911.** |
+| `911` | Plays "use a cell phone to call 911" twice and sends an Apprise alert. **It does not reach 911.** |
 | Anything else | "Your call cannot be completed as dialed" |
 
-Calls *to* the kids' phone do not ring during `asterisk_quiet_hours` (default
-20:00-07:00). The caller hears "is unavailable".
+Quiet hours (`asterisk_quiet_hours`, default 20:00-07:00) stop calls to the
+kids' phone from ringing; the caller hears "is unavailable". Parents ring
+through regardless while `asterisk_quiet_hours_parents_bypass` is true (the
+default), so until a SIP trunk brings outside callers (#757), nothing is
+subject to quiet hours.
 
 The ATA waits for its inter-digit timeout (about 4 s) before sending a single
 digit. To make speed dials instant, add `1|2|0` to the start of the HT802's
@@ -44,12 +47,15 @@ Dial Plan for port 1, for example `{ 1 | 2 | 0 | x+ | *x+ }`.
 There is no SIP trunk, so 911 cannot work. The dialplan makes sure it never
 fails silently: the caller hears a message and the parents get an alert.
 
-The stock prompts say only "I'm sorry, your call cannot be completed as
-dialed". A recording that says "use a cell phone to call 911" is better. To use
-one, put `no-911.wav` (8 kHz mono, 16-bit) in `/var/lib/asterisk/sounds/en/`
-and set `asterisk_no_911_sound: no-911`.
+The message is `files/no-911.wav`, deployed to `sounds/en/custom/`. It was made
+with macOS text-to-speech; to change the wording, regenerate it in the same
+format (8 kHz, mono, 16-bit) and redeploy:
 
-Real 911 needs a SIP trunk with E911 and a registered address (#683, phase 5).
+```bash
+say -v Samantha -r 150 -o files/no-911.wav --file-format=WAVE --data-format=LEI16@8000 "This phone cannot call 9 1 1. Please use a cell phone to call 9 1 1. A grown-up has been told that you tried."
+```
+
+Real 911 needs a SIP trunk with E911 and a registered address (#757).
 Even then it fails in a power or internet outage, so keep a charged cell phone
 nearby: US carriers connect 911 from any working cell phone, plan or not.
 

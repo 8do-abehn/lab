@@ -38,10 +38,15 @@ asterisk_quiet_hours:
   - "20:00-23:59"
   - "00:00-06:59"
 
-# What 911 plays while there is no SIP trunk with E911. Stock Asterisk prompts
-# ("I'm sorry, your call cannot be completed as dialed"). A custom recording
-# that says "use a cell phone" is better: see README.md.
-asterisk_no_911_sound: "im-sorry&cannot-complete-as-dialed"
+# Parents' calls ring the kids' phone even in quiet hours. Quiet hours are
+# meant for outside callers, which arrive with a SIP trunk (#757). With this
+# true and no trunk, nothing is subject to quiet hours yet.
+asterisk_quiet_hours_parents_bypass: true
+
+# What 911 plays while there is no SIP trunk with E911: files/no-911.wav,
+# "This phone cannot call 911. Please use a cell phone to call 911. A grown-up
+# has been told that you tried." Made with macOS `say` (README.md, "911").
+asterisk_no_911_sound: "custom/no-911"
 
 # Alerts (911 dialed). Same Apprise target as the backup and SMART alerts.
 asterisk_apprise_urls: "{{ vault_backup_apprise_urls | default('') }}"
