@@ -11,8 +11,8 @@ clearglobalvars=no
 
 [globals]
 
-; Every call to a kids' phone goes through here, so quiet hours apply to
-; whoever is calling.
+{% if not asterisk_quiet_hours_parents_bypass %}
+; Calls to a kids' phone that are subject to quiet hours go through here.
 [ring-kids]
 exten => s,1,NoOp(Ring ${ARG1} unless it is quiet hours)
 {% for window in asterisk_quiet_hours %}
@@ -23,6 +23,7 @@ exten => s,1,NoOp(Ring ${ARG1} unless it is quiet hours)
  same => n(quiet),Answer()
  same => n,Playback(im-sorry&vm-isunavail)
  same => n,Return()
+{% endif %}
 
 ; 911 with no SIP trunk: tell the caller it did not go through, and alert the
 ; parents. The alert runs in the background so the message plays at once.
@@ -31,7 +32,9 @@ exten => s,1,NoOp(Ring ${ARG1} unless it is quiet hours)
 exten => s,1,NoOp(911 dialed by ${CALLERID(num)} with no trunk to send it to)
  same => n,System(/usr/local/bin/pbx-alert "911 was dialed from extension ${CALLERID(num)}. It did NOT reach 911 because this PBX has no trunk." &)
  same => n,Answer()
+ same => n,Wait(1)
  same => n,Playback({{ asterisk_no_911_sound }})
+ same => n,Wait(1)
  same => n,Playback({{ asterisk_no_911_sound }})
  same => n,Hangup()
 
@@ -56,7 +59,12 @@ exten => _X.,1,Goto(not-allowed,s,1)
 
 [from-parents]
 {% for ext in kids %}
+{% if asterisk_quiet_hours_parents_bypass %}
+; Parents ring through even in quiet hours (asterisk_quiet_hours_parents_bypass)
+exten => {{ ext }},1,Dial(PJSIP/{{ ext }},{{ asterisk_ring_seconds }})
+{% else %}
 exten => {{ ext }},1,Gosub(ring-kids,s,1({{ ext }}))
+{% endif %}
  same => n,Hangup()
 {% endfor %}
 {% for ext in parents %}

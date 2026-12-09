@@ -80,6 +80,24 @@
     group: root
     mode: "0755"
 
+# Playback(custom/no-911) looks in sounds/en/custom. A new file is picked up
+# on the next call, so no reload is needed.
+- name: Create the custom sounds directory
+  ansible.builtin.file:
+    path: /var/lib/asterisk/sounds/en/custom
+    state: directory
+    owner: asterisk
+    group: asterisk
+    mode: "0755"
+
+- name: Deploy the 911 message
+  ansible.builtin.copy:
+    src: no-911.wav
+    dest: /var/lib/asterisk/sounds/en/custom/no-911.wav
+    owner: asterisk
+    group: asterisk
+    mode: "0644"
+
 # Upstream's unit, with Type=simple: this build has no libsystemd, so
 # Asterisk never sends the READY that Type=notify waits for.
 - name: Deploy the Asterisk service unit
