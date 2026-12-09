@@ -44,7 +44,8 @@ asterisk_voice_assistant:
 # family number by its vault label ("family:Dad cell"). Several targets ring
 # at once and the first to answer gets the call.
 asterisk_speed_dials:
-  "1": ["101"]
+  # Mom's cell through the trunk (the softphone app on 101 sleeps and misses calls).
+  "1": ["family:Mom cell"]
   # Dad's cell through the trunk, by its label in vault_asterisk_family_numbers.
   # Extension 102 has no softphone yet, so "102" rang nothing.
   "2": ["family:Dad cell"]
