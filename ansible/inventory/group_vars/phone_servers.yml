@@ -46,3 +46,7 @@ asterisk_speed_dials:
   "1": ["101"]
   "2": ["102"]
   "0": ["101", "102"]
+
+# Outside line through voip.ms with E911 (#757). Credentials, the number and
+# the family allowlist are in vault.yml; see roles/asterisk/README.md.
+asterisk_trunk_enabled: true
