@@ -49,6 +49,8 @@ asterisk_speed_dials:
   # Dad's cell through the trunk, by its label in vault_asterisk_family_numbers.
   # Extension 102 has no softphone yet, so "102" rang nothing.
   "2": ["family:Dad cell"]
+  "3": ["family:Grandma Tricia"]
+  "4": ["family:Grandma Barbie"]
   # Both parents' cells together; whoever answers first gets the call.
   "0": ["family:Mom cell", "family:Dad cell"]
 
