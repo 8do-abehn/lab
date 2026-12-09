@@ -58,7 +58,7 @@ asterisk_no_911_sound: "custom/no-911"
 asterisk_voice_assistant: {}
 
 # SIP trunk with E911 (#757). Off until the provider account, number and E911
-# address exist. With it on, 911 and 933 go out for real, the kids can dial
+# address exist. With it on, 911 and the E911 test line go out for real, the kids can dial
 # asterisk_family_numbers, and those numbers can ring the kids' phone.
 asterisk_trunk_enabled: false
 # voip.ms sub-account (not the main account) and the server it registers to,

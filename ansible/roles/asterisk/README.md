@@ -30,7 +30,7 @@ and `vault.yml`.
 | `1`, `2`, `0` | Speed dials (`asterisk_speed_dials`). `0` rings both parents |
 | A parent's extension | Rings that parent |
 | `911` | Trunk on: real 911 with the home number and its E911 address, plus an Apprise alert. Trunk off: "use a cell phone to call 911" twice and the alert. **Without the trunk it does not reach 911.** |
-| `933` | Trunk on only: the provider's E911 test line, which reads back the registered address |
+| `1 555 555 0911` | Trunk on only: voip.ms's E911 test line, which plays back the caller ID and whether 911 from it would go through |
 | A family number (10 or 11 digits) | Trunk on only: calls out with the home number as caller ID |
 | Anything else | "Your call cannot be completed as dialed" |
 
@@ -50,9 +50,9 @@ for inbound calls.
   have international calling disabled.
 - **Inbound:** a caller whose number is in `asterisk_family_numbers` rings the
   kids' phone (quiet hours apply); anyone else hears "is unavailable".
-- **911 / 933:** out through the trunk with the home number as caller ID, so the
-  dispatcher gets the E911 address registered at voip.ms. Test with 933 after
-  any change to the number or address, never with 911.
+- **911 and the E911 test line (15555550911):** out through the trunk with the home number as caller ID, so the
+  dispatcher gets the E911 address registered at voip.ms. Test with
+  1 555 555 0911 after any change to the number or address, never with 911.
 
 Secrets and personal data stay in `vault.yml` (the repo is public):
 

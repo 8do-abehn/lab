@@ -32,15 +32,17 @@ exten => s,1,NoOp(Ring ${ARG1} unless it is quiet hours)
 ; 911 for real, through the trunk, with the number whose E911 address is
 ; registered at the provider. The parents still get an alert, in the
 ; background so it never delays the call. No commas in the System() text: a
-; comma ends the application's argument. 933 reads back the registered
-; address (the provider's E911 test line), with no alert.
+; comma ends the application's argument. 15555550911 is voip.ms's E911 test
+; line: it plays back the caller ID and whether emergency calls from it would
+; go through. No alert for the test. (933 is some other carriers' test number;
+; voip.ms does not answer it.)
 [emergency]
 exten => 911,1,System(/usr/local/bin/pbx-alert "911 was dialed from extension ${CALLERID(num)} and sent to emergency services." &)
  same => n,Set(CALLERID(all)="{{ asterisk_trunk_callerid_name }}" <{{ asterisk_trunk_did }}>)
  same => n,Dial(PJSIP/911@trunk)
  same => n,Hangup()
-exten => 933,1,Set(CALLERID(all)="{{ asterisk_trunk_callerid_name }}" <{{ asterisk_trunk_did }}>)
- same => n,Dial(PJSIP/933@trunk)
+exten => 15555550911,1,Set(CALLERID(all)="{{ asterisk_trunk_callerid_name }}" <{{ asterisk_trunk_did }}>)
+ same => n,Dial(PJSIP/15555550911@trunk)
  same => n,Hangup()
 
 ; Outside calls, with the home number as caller ID. ARG1 is 11 digits.
@@ -88,9 +90,24 @@ exten => s,1,NoOp(911 dialed by ${CALLERID(num)} with no trunk to send it to)
 
 {% endif %}
 [from-kids]
-; Speed dials
+; Speed dials. A target is an extension ("101") or a family number by its
+; vault label ("family:Dad cell"), which rings out through the trunk with the
+; home number as caller ID. Several targets ring at once.
 {% for digit, targets in asterisk_speed_dials | dictsort %}
-exten => {{ digit }},1,Dial({{ targets | map('regex_replace', '^', 'PJSIP/') | join('&') }},{{ asterisk_ring_seconds }})
+{% set legs = [] %}
+{% for t in targets %}
+{% if t is match('family:') %}
+{% set n = (asterisk_family_numbers | selectattr('name', 'equalto', t[7:]) | first).number %}
+{% set _ = legs.append('PJSIP/1' ~ n ~ '@trunk') %}
+{% else %}
+{% set _ = legs.append('PJSIP/' ~ t) %}
+{% endif %}
+{% endfor %}
+exten => {{ digit }},1,NoOp(Speed dial {{ digit }})
+{% if targets | select('match', 'family:') | list %}
+ same => n,Set(CALLERID(all)="{{ asterisk_trunk_callerid_name }}" <{{ asterisk_trunk_did }}>)
+{% endif %}
+ same => n,Dial({{ legs | join('&') }},{{ asterisk_ring_seconds }})
  same => n,Hangup()
 {% endfor %}
 
@@ -102,7 +119,7 @@ exten => {{ ext }},1,Dial(PJSIP/{{ ext }},{{ asterisk_ring_seconds }})
 
 exten => 911,1,Goto({{ emergency }})
 {% if asterisk_trunk_enabled %}
-exten => 933,1,Goto({{ emergency }})
+exten => 15555550911,1,Goto({{ emergency }})
 
 ; Family numbers, dialed as 10 or 11 digits
 {% for f in asterisk_family_numbers %}
@@ -143,7 +160,7 @@ exten => {{ va.extension }},1,GotoIf($[{% for c in va.allowed_callers %}"${CALLE
 
 exten => 911,1,Goto({{ emergency }})
 {% if asterisk_trunk_enabled %}
-exten => 933,1,Goto({{ emergency }})
+exten => 15555550911,1,Goto({{ emergency }})
 {% if asterisk_parents_dial_out %}
 
 ; Any US number. The provider sub-account has international calling off.

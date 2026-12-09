@@ -31,10 +31,18 @@
   loop_control:
     label: "{{ item.number }}"
 
-- name: Fail if a speed dial points at an unknown extension
+# A speed dial that rings nothing is worse than none: the kids press it and
+# hear silence. So every target must exist, and family targets need the trunk.
+- name: Fail if a speed dial points at an unknown extension or family label
   ansible.builtin.assert:
-    that: item.1 in (asterisk_extensions | map(attribute='number') | list)
-    fail_msg: "Speed dial {{ item.0.key }} rings {{ item.1 }}, which is not in asterisk_extensions."
+    that: >-
+      (item.1 is match('family:') and asterisk_trunk_enabled
+       and item.1[7:] in (asterisk_family_numbers | map(attribute='name') | list))
+      or item.1 in (asterisk_extensions | map(attribute='number') | list)
+    fail_msg: >-
+      Speed dial {{ item.0.key }} -> {{ item.1 }}: not an extension in asterisk_extensions,
+      and not "family:<label>" matching a name in vault_asterisk_family_numbers (which also
+      needs asterisk_trunk_enabled).
     quiet: true
   loop: "{{ asterisk_speed_dials | dict2items | subelements('value') }}"
   loop_control:

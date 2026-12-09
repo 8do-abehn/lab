@@ -40,12 +40,17 @@ asterisk_voice_assistant:
   allowed_callers: ["101"]
   uuid: 9c4e2f1a-7b3d-4e8a-9f60-2d1c5b7a8e33
 
-# Single key on the kids' phone -> extensions to ring. Several extensions ring
+# Single key on the kids' phone -> what to ring: an extension ("101") or a
+# family number by its vault label ("family:Dad cell"). Several targets ring
 # at once and the first to answer gets the call.
 asterisk_speed_dials:
-  "1": ["101"]
-  "2": ["102"]
-  "0": ["101", "102"]
+  # Mom's cell through the trunk (the softphone app on 101 sleeps and misses calls).
+  "1": ["family:Mom cell"]
+  # Dad's cell through the trunk, by its label in vault_asterisk_family_numbers.
+  # Extension 102 has no softphone yet, so "102" rang nothing.
+  "2": ["family:Dad cell"]
+  # Both parents' cells together; whoever answers first gets the call.
+  "0": ["family:Mom cell", "family:Dad cell"]
 
 # Outside line through voip.ms with E911 (#757). Credentials, the number and
 # the family allowlist are in vault.yml; see roles/asterisk/README.md.
