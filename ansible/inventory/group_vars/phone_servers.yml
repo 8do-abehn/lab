@@ -48,8 +48,8 @@ asterisk_speed_dials:
   # Dad's cell through the trunk, by its label in vault_asterisk_family_numbers.
   # Extension 102 has no softphone yet, so "102" rang nothing.
   "2": ["family:Dad cell"]
-  # Mom's softphone and Dad's cell together; whoever answers first gets the call.
-  "0": ["101", "family:Dad cell"]
+  # Both parents' cells together; whoever answers first gets the call.
+  "0": ["family:Mom cell", "family:Dad cell"]
 
 # Outside line through voip.ms with E911 (#757). Credentials, the number and
 # the family allowlist are in vault.yml; see roles/asterisk/README.md.
