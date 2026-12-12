@@ -1,0 +1,26 @@
+# Keeps the kids' parental ratings applied on jellyfin01 (riplab #130).
+#
+# The kids and littles profiles hide titles by rating alone, and riplab's
+# docs/jellyfin-ratings.json says what each title's rating must be. Jellyfin
+# keys items by file path, so moving or renaming a file makes a new item with
+# the scraped rating and re-exposes whatever the JSON hid. That happened on
+# 2026-11-19: a bulk move into borrowed/ showed grown-up titles to the kids for
+# a week. riplab's bin/jellyfin_ratings.sh puts the ratings back; this role
+# runs it on a timer so nobody has to remember.
+#
+# A run with nothing to fix only reads from Jellyfin and takes a few seconds,
+# so a short interval costs almost nothing and bounds the exposure.
+jellyfin_kids_ratings_interval: 15min
+
+# The script and the JSON are copied from a riplab checkout on the controller.
+# Pull riplab's main before deploying: the role refuses any other branch, so an
+# unmerged JSON never reaches the kids.
+jellyfin_kids_ratings_riplab: "{{ lookup('ansible.builtin.env', 'HOME') }}/8do/riplab"
+
+jellyfin_kids_ratings_dir: /etc/jellyfin-kids
+jellyfin_kids_ratings_script: /usr/local/bin/jellyfin_ratings.sh
+
+# An admin API key from Dashboard > API Keys, made for this job alone so it
+# can be revoked without breaking anything else. Set vault_jellyfin_kids_api_key
+# in vault.yml.
+jellyfin_kids_ratings_api_key: "{{ vault_jellyfin_kids_api_key | default('') }}"
