@@ -48,4 +48,13 @@ The rclone/B2 backup is marked for deprecation (#72) once restic is fully verifi
 | [#269](https://github.com/8do-abehn/lab/issues/269) | Prune old `jellyfin` host snapshots from restic repo |
 | [#313](https://github.com/8do-abehn/lab/issues/313) | MagicDNS leaks into LXC resolv.conf on reboot |
 
-GPU acceleration (VAAPI) packages are installed but not actively used for transcoding.
+## Transcoding
+
+CPU only since 2026-12-20 (#766). Hardware acceleration is `none`, and ct 3001 has no
+`/dev/dri` devices, so jellyfin01 can float to any node. Transcodes are rare (most
+clients direct play), and the 5900X encodes a 480p DVD rip at about 3.8x real time on
+the container's 4 cores. The RX 570s are reserved for the kids' gaming VMs (#765).
+
+The VAAPI packages are still installed. To go back to the GPU: re-add
+`dev0: /dev/dri/card0,gid=44` and `dev1: /dev/dri/renderD128,gid=993` and set
+hardware acceleration back to VAAPI.
