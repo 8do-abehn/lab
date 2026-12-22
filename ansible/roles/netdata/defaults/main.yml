@@ -11,3 +11,6 @@ netdata_enable_auto_updates: true
 # Hard limit on one updater run, jitter sleep included (#738). systemd time
 # span, e.g. 3h or 90min.
 netdata_updater_timeout: 3h
+# GPU temperature alert (Celsius), only deployed on hosts with nvidia-smi.
+netdata_gpu_temp_warn: 83
+netdata_gpu_temp_crit: 90
