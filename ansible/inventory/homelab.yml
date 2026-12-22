@@ -429,7 +429,10 @@ all:
             # Device syslog the controller receives (switches, APs). The
             # Flex-XG keeps its own log in RAM, so after a hang and power
             # cycle this is the only record of what it did (#769, #770).
-            # ~75 MB, rotated by the controller at ~10 MB per file.
+            # ~75 MB. The controller rotates each device's log at ~10 MB and
+            # keeps up to 4 old files (.log.1-.log.4), so the chattiest
+            # device has only 2-3 days on disk; nightly snapshots keep it
+            # for the restic retention window.
             - /var/log/unifi/remote
 
         # OpenMemory (the shared MCP memory) and Open WebUI, both SQLite (#329).
