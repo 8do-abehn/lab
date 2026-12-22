@@ -149,11 +149,17 @@ describe() {
 # alerted_at:  epoch when that was reported, for the outage duration
 # pending:     the status seen on the last run(s)
 # streak:      how many runs in a row pending has held
+# down_streak: how many runs in a row were not ok, whatever the status. The
+#              first DOWN alert counts this, not streak: a flapping outage
+#              (all down, then two nodes, then all again) changes status every
+#              run, so streak would never reach the threshold and a real
+#              outage would never be reported.
 
 alerted="ok"
 alerted_at=0
 pending="ok"
 streak=0
+down_streak=0
 if [[ -r "$STATE_FILE" ]]; then
     while IFS='=' read -r key value; do
         case "$key" in
@@ -161,11 +167,13 @@ if [[ -r "$STATE_FILE" ]]; then
             alerted_at) alerted_at="$value" ;;
             pending) pending="$value" ;;
             streak) streak="$value" ;;
+            down_streak) down_streak="$value" ;;
         esac
     done < "$STATE_FILE"
 fi
 [[ "$streak" =~ ^[0-9]+$ ]] || streak=0
 [[ "$alerted_at" =~ ^[0-9]+$ ]] || alerted_at=0
+[[ "$down_streak" =~ ^[0-9]+$ ]] || down_streak=0
 
 if [[ "$status" == "$pending" ]]; then
     streak=$((streak + 1))
@@ -173,13 +181,18 @@ else
     pending="$status"
     streak=1
 fi
+if [[ "$status" == "ok" ]]; then
+    down_streak=0
+else
+    down_streak=$((down_streak + 1))
+fi
 
 save_state() {
     # Write then rename, so a crash mid-write never leaves a half file that
     # would reset an ongoing outage to "ok" and re-alert it.
     local tmp="$STATE_FILE.tmp"
-    printf 'alerted=%s\nalerted_at=%s\npending=%s\nstreak=%s\n' \
-        "$alerted" "$alerted_at" "$pending" "$streak" > "$tmp"
+    printf 'alerted=%s\nalerted_at=%s\npending=%s\nstreak=%s\ndown_streak=%s\n' \
+        "$alerted" "$alerted_at" "$pending" "$streak" "$down_streak" > "$tmp"
     mv "$tmp" "$STATE_FILE"
 }
 
@@ -194,16 +207,23 @@ notify() {
 
 host="$(hostname)"
 now="$(date +%s)"
-log "status=$status streak=$streak alerted=$alerted up=[$up_list] down=[$down_list] switch=$switch_state"
+log "status=$status streak=$streak down_streak=$down_streak alerted=$alerted up=[$up_list] down=[$down_list] switch=$switch_state"
 
 if [[ "$status" == "$alerted" ]]; then
     save_state
     exit 0
 fi
 
+# Leaving ok counts any run of failures; moving between two outage statuses,
+# or back to ok, needs that exact status to hold, so a flap does not spam.
 threshold=$FAIL_THRESHOLD
-[[ "$status" == "ok" ]] && threshold=$RECOVER_THRESHOLD
-if [[ $streak -lt $threshold ]]; then
+held=$streak
+if [[ "$status" == "ok" ]]; then
+    threshold=$RECOVER_THRESHOLD
+elif [[ "$alerted" == "ok" ]]; then
+    held=$down_streak
+fi
+if [[ $held -lt $threshold ]]; then
     save_state
     exit 0
 fi
@@ -217,7 +237,7 @@ Checked from $host over the $VANTAGE at $(date)."
 elif [[ "$alerted" == "ok" ]]; then
     title="Lab DOWN: $status"
     body="$(describe "$status")
-Failed $streak checks in a row. Checked from $host over the $VANTAGE at $(date)."
+Failed $down_streak checks in a row. Checked from $host over the $VANTAGE at $(date)."
 else
     title="Lab outage CHANGED: $status"
     body="$(describe "$status")
