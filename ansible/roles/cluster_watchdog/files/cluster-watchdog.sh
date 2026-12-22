@@ -202,7 +202,9 @@ notify() {
         log "ERROR: cannot alert, apprise or $APPRISE_CONFIG is missing"
         return 1
     fi
-    apprise --config "$APPRISE_CONFIG" -t "$title" -b "$body" >/dev/null 2>&1
+    # Output goes to the journal: a failed send is the one time we need to
+    # know why (bad token, provider down), and it is silent otherwise.
+    apprise --config "$APPRISE_CONFIG" -t "$title" -b "$body"
 }
 
 host="$(hostname)"
