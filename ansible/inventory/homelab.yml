@@ -457,6 +457,14 @@ all:
           backup_disk_uuid: ffbe8e24-8713-4c30-8500-1474d7adc397
           backup_mount_point: /mnt/backup
 
+    # Off-cluster watchdog (#525, roles/cluster_watchdog): pings the Proxmox
+    # nodes (and the Flex-XG, from an on-LAN host) every 5 min and alerts via
+    # Apprise when the cluster drops off the network. Must be a host that does
+    # NOT sit behind the Flex-XG. Settings: group_vars/cluster_watchdogs.yml.
+    cluster_watchdogs:
+      hosts:
+        pi-burg:  # off site since Nov 2026, so it watches over the tailnet
+
     # Kubernetes Cluster (Currently decommissioned)
     # k3s_cluster:
     #   children:

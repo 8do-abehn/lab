@@ -121,6 +121,17 @@
   roles:
     - smart_monitoring
 
+# Off-cluster dead-man alert for the Flex-XG and the nodes (#525). Every other
+# alert runs on the cluster and dies with it when the switch hangs (#524,
+# #769). After smart_monitoring, which writes the /etc/apprise.yml it uses.
+- name: Watch the cluster from off the cluster
+  hosts: cluster_watchdogs
+  become: true
+  tags:
+    - cluster_watchdog
+  roles:
+    - cluster_watchdog
+
 # Hourly git history of /etc/pve and each node's rebuild files (#434). After
 # smart_monitoring so /etc/apprise.yml exists for its failure alert.
 - name: Keep /etc/pve version history
