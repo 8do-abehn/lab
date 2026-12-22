@@ -27,11 +27,18 @@ behind the switch and alerts through Apprise.
    | `nodes_down:pve02,...` | some nodes silent, the rest answer: not the switch |
    | `switch_down_nodes_up` | switch management silent, nodes fine (it is on DHCP: did it move?) |
 
-4. Alerts only when the status changes and has held for
-   `cluster_watchdog_fail_threshold` runs in a row (default 2, so ~10 min):
-   `Lab DOWN`, `Lab outage CHANGED` (e.g. all down, then only one node left
-   down) and `Lab RECOVERED`. A failed send is not recorded, so it is retried
-   on the next run.
+4. Alerts only when the status changes:
+   - `Lab DOWN` once any outage status has held for
+     `cluster_watchdog_fail_threshold` runs in a row (default 2, so ~10 min).
+     The outage counts even if its status changes between runs, so a flapping
+     outage is still reported.
+   - `Lab outage CHANGED` (e.g. all down, then only one node left down) once
+     the new status has held for that many runs.
+   - `Lab RECOVERED` after `cluster_watchdog_recover_threshold` ok runs
+     (default 1).
+
+   A failed send is not recorded, so it is retried on the next run, and
+   Apprise's error output lands in the journal.
 
 State lives in `/var/lib/cluster-watchdog/state`. Logs go to the journal.
 
