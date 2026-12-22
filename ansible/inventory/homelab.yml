@@ -426,6 +426,11 @@ all:
           backup_cron_minute: "15"
           backup_paths:
             - /var/lib/unifi/backup/autobackup
+            # Device syslog the controller receives (switches, APs). The
+            # Flex-XG keeps its own log in RAM, so after a hang and power
+            # cycle this is the only record of what it did (#769, #770).
+            # ~75 MB, rotated by the controller at ~10 MB per file.
+            - /var/log/unifi/remote
 
         # OpenMemory (the shared MCP memory) and Open WebUI, both SQLite (#329).
         # The live databases are WAL-mode and not safe to copy as files, so the
