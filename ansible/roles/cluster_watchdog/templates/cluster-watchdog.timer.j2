@@ -1,0 +1,12 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Run the cluster watchdog every {{ cluster_watchdog_interval }}
+Documentation=https://github.com/8do-abehn/lab/issues/525
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec={{ cluster_watchdog_interval }}
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

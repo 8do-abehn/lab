@@ -1,0 +1,103 @@
+---
+# Off-cluster watchdog for the Flex-XG and the Proxmox nodes (#525).
+# Installs a static script, a config rendered from inventory, and a systemd
+# timer. Alerts through the Apprise config roles/smart_monitoring already
+# deployed, so nothing here renders a secret.
+
+- name: Check the watchdog settings make sense
+  ansible.builtin.assert:
+    that:
+      - cluster_watchdog_via in ['lan', 'tailnet']
+      - cluster_watchdog_nodes | length > 0
+      - cluster_watchdog_nodes | selectattr('address', 'defined') | list | length == cluster_watchdog_nodes | length
+      - cluster_watchdog_fail_threshold | int >= 1
+    fail_msg: >-
+      cluster_watchdog_via must be lan or tailnet, and cluster_watchdog_nodes
+      needs at least one {name, address}. See group_vars/cluster_watchdogs.yml.
+  when: cluster_watchdog_enabled | bool
+
+# The script alerts through this file. Without it an outage is only logged,
+# which is the silent failure this role exists to remove, so stop here.
+- name: Check the Apprise config from smart_monitoring is present
+  ansible.builtin.stat:
+    path: "{{ cluster_watchdog_apprise_config }}"
+  register: cluster_watchdog_apprise
+  when: cluster_watchdog_enabled | bool
+
+- name: Fail if there is no Apprise config to alert through
+  ansible.builtin.assert:
+    that: cluster_watchdog_apprise.stat.exists
+    fail_msg: >-
+      {{ cluster_watchdog_apprise_config }} is missing. Run the smart_monitoring
+      play (site.yml --tags smart) on this host first.
+  when: cluster_watchdog_enabled | bool
+
+- name: Install ping
+  ansible.builtin.apt:
+    name: iputils-ping
+    state: present
+  when: cluster_watchdog_enabled | bool
+
+- name: Install the watchdog script
+  ansible.builtin.copy:
+    src: cluster-watchdog.sh
+    dest: "{{ cluster_watchdog_script }}"
+    owner: root
+    group: root
+    mode: "0755"
+  when: cluster_watchdog_enabled | bool
+
+- name: Write the watchdog config
+  ansible.builtin.template:
+    src: cluster-watchdog.conf.j2
+    dest: "{{ cluster_watchdog_config }}"
+    owner: root
+    group: root
+    mode: "0644"
+  when: cluster_watchdog_enabled | bool
+
+- name: Create the state directory
+  ansible.builtin.file:
+    path: "{{ cluster_watchdog_state_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  when: cluster_watchdog_enabled | bool
+
+- name: Install the watchdog service and timer
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: /etc/systemd/system/{{ item }}
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - cluster-watchdog.service
+    - cluster-watchdog.timer
+  register: cluster_watchdog_units
+  when: cluster_watchdog_enabled | bool
+
+# Skipped under --check: the unit files above are not written in check mode,
+# so systemd would fail with "Could not find the requested service".
+- name: Enable the watchdog timer
+  ansible.builtin.systemd:
+    name: cluster-watchdog.timer
+    enabled: true
+    state: started
+    daemon_reload: "{{ cluster_watchdog_units.changed }}"
+  when:
+    - cluster_watchdog_enabled | bool
+    - not ansible_check_mode
+
+# Turning it off in inventory stops it too, rather than leaving the last
+# deployed timer running. failed_when: false covers a host it never ran on.
+- name: Stop the watchdog timer when disabled
+  ansible.builtin.systemd:
+    name: cluster-watchdog.timer
+    enabled: false
+    state: stopped
+  failed_when: false
+  when:
+    - not (cluster_watchdog_enabled | bool)
+    - not ansible_check_mode

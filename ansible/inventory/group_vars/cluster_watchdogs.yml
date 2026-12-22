@@ -1,0 +1,42 @@
+---
+# Off-cluster watchdog for the Flex-XG and the Proxmox nodes (#525,
+# roles/cluster_watchdog). Addresses checked 2026-12-21 with `ip -4 addr` on
+# each node.
+
+# USW-Flex-XG management address, VLAN 10. It takes this from DHCP, so if the
+# watchdog ever reports "switch down, nodes up", check whether it moved.
+flex_xg_mgmt_ip: 10.150.10.102
+
+# Each node's management IP (vmbr0, VLAN 60). What an on-LAN watchdog pings.
+cluster_watchdog_lan_nodes:
+  - name: pve01
+    address: 10.150.60.21
+  - name: pve02
+    address: 10.150.60.22
+  - name: pve03
+    address: 10.150.60.23
+
+# Each node's Tailscale IP. What an off-site watchdog pings. A hung Flex-XG
+# cuts the nodes' internet too, so they drop off the tailnet within a minute.
+cluster_watchdog_tailnet_nodes:
+  - name: pve01
+    address: 100.115.119.21
+  - name: pve02
+    address: 100.114.154.66
+  - name: pve03
+    address: 100.90.232.73
+
+# pi-burg moved off site in Nov 2026 (#741, #716). It sits on 192.168.1.0/24
+# with no route to 10.150.x (checked 2026-12-21: VLAN 60 and the switch time
+# out from it while the cluster is up), so it watches over the tailnet. Switch
+# to "lan" if the watchdog moves to a host on the house LAN outside the
+# Flex-XG; that also turns on the switch check, which names the failed layer.
+cluster_watchdog_via: tailnet
+
+cluster_watchdog_switch_address: "{{ flex_xg_mgmt_ip if cluster_watchdog_via == 'lan' else '' }}"
+cluster_watchdog_nodes: "{{ cluster_watchdog_lan_nodes if cluster_watchdog_via == 'lan' else cluster_watchdog_tailnet_nodes }}"
+
+# Thresholds (role defaults shown, override here):
+# cluster_watchdog_interval: 5min
+# cluster_watchdog_fail_threshold: 2
+# cluster_watchdog_recover_threshold: 1

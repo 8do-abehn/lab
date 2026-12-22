@@ -65,6 +65,10 @@ must be enrolled. See `roles/nut/UPS-SHUTDOWN.md` for why. Shared settings
 - **backup_servers:** `pi-burg` - Raspberry Pi with 8TB USB backup storage
 - **media_servers:** `jellyfin01` - Media server (LXC 3001 on pve01) backing up to pi-burg
 
+### Monitoring
+- **cluster_watchdogs:** `pi-burg` - off-cluster watchdog that alerts when the Flex-XG
+  or the Proxmox nodes drop off the network (#525). Settings in `group_vars/cluster_watchdogs.yml`
+
 ### k3s Cluster (decommissioned 2026-01)
 - Commented out in inventory, preserved for history
 
