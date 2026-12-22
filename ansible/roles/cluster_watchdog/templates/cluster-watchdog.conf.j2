@@ -1,0 +1,22 @@
+# {{ ansible_managed }}
+# Read by {{ cluster_watchdog_script }}. Edit inventory/group_vars/cluster_watchdogs.yml,
+# not this file. See roles/cluster_watchdog/README.md (#525).
+VANTAGE={{ (cluster_watchdog_via == 'tailnet') | ternary('tailnet', 'LAN') | quote }}
+SWITCH_NAME={{ cluster_watchdog_switch_name | quote }}
+SWITCH_ADDR={{ cluster_watchdog_switch_address | default('', true) | quote }}
+NODES=(
+{% for node in cluster_watchdog_nodes %}
+    {{ (node.name ~ '=' ~ node.address) | quote }}
+{% endfor %}
+)
+UPLINK_CHECKS=(
+{% for addr in cluster_watchdog_uplink_checks %}
+    {{ addr | quote }}
+{% endfor %}
+)
+FAIL_THRESHOLD={{ cluster_watchdog_fail_threshold | int }}
+RECOVER_THRESHOLD={{ cluster_watchdog_recover_threshold | int }}
+PING_COUNT={{ cluster_watchdog_ping_count | int }}
+PING_TIMEOUT={{ cluster_watchdog_ping_timeout | int }}
+STATE_DIR={{ cluster_watchdog_state_dir | quote }}
+APPRISE_CONFIG={{ cluster_watchdog_apprise_config | quote }}

@@ -1,0 +1,13 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Ping the Flex-XG and Proxmox nodes from off the cluster, alert on change
+Documentation=https://github.com/8do-abehn/lab/issues/525
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart={{ cluster_watchdog_script }}
+# Worst case every target times out: well under a minute, far below the
+# timer interval. Bound it anyway so a wedged apprise cannot pile up runs.
+TimeoutStartSec=4min

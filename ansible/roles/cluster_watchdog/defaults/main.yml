@@ -1,0 +1,50 @@
+---
+# Off-cluster watchdog for the Flex-XG and the Proxmox nodes (#525). See
+# README.md for the design and inventory/group_vars/cluster_watchdogs.yml for
+# the real addresses.
+
+cluster_watchdog_enabled: true
+
+# How this host reaches the lab, which decides what can be checked:
+#   lan:     it sits on the house LAN outside the Flex-XG. Pings the nodes'
+#            VLAN 60 management IPs and the switch's own management IP, so an
+#            alert can say which layer failed.
+#   tailnet: it is off site (pi-burg since Nov 2026). Pings the nodes'
+#            Tailscale IPs. The switch is not checked: the only tailnet route
+#            to VLAN 10 is the dns01 subnet router, which sits behind the
+#            switch, so "switch down" and "dns01 down" would look the same.
+cluster_watchdog_via: lan
+
+# Name and address of the switch. Empty address = not checked.
+cluster_watchdog_switch_name: flex-xg
+cluster_watchdog_switch_address: ""
+
+# Nodes to ping: a list of {name, address}. Required; set in group_vars.
+cluster_watchdog_nodes: []
+
+# Addresses that prove this host's OWN uplink works. If none answer, the round
+# is skipped, so a local outage is never reported as a lab outage. Public
+# anycast resolvers: off any path that goes through the lab.
+cluster_watchdog_uplink_checks:
+  - 1.1.1.1
+  - 8.8.8.8
+
+# Run every 5 minutes, alert after 2 failed runs in a row: an outage is
+# reported within ~10 minutes, and one dropped round (a reboot, a busy Ceph
+# recovery) never pages anyone.
+cluster_watchdog_interval: 5min
+cluster_watchdog_fail_threshold: 2
+cluster_watchdog_recover_threshold: 1
+
+# Per target: 3 pings, 2 s wait each. A target is up if ANY reply comes back.
+cluster_watchdog_ping_count: 3
+cluster_watchdog_ping_timeout: 2
+
+# Apprise config written by roles/smart_monitoring, which already runs on
+# backup_servers (pi-burg). Reused so there is one set of alert channels and
+# this role renders no secrets itself.
+cluster_watchdog_apprise_config: /etc/apprise.yml
+
+cluster_watchdog_script: /usr/local/sbin/cluster-watchdog
+cluster_watchdog_config: /etc/cluster-watchdog.conf
+cluster_watchdog_state_dir: /var/lib/cluster-watchdog
