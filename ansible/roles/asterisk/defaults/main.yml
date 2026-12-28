@@ -8,7 +8,8 @@ asterisk_extensions: []
 # SIP passwords keyed by extension number, e.g. {"100": "...", "101": "..."}.
 asterisk_sip_passwords: "{{ vault_asterisk_sip_passwords | default({}) }}"
 
-# Speed dials on the kids' phone: digit -> list of extensions rung together.
+# Speed dials on the kids' phone: digit -> list of targets rung together, each
+# an extension ("101") or "family:<label>". Keep labels in the vault.
 asterisk_speed_dials: {}
 
 # Networks Asterisk treats as local, so it never rewrites SIP/SDP addresses as

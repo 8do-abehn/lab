@@ -27,7 +27,7 @@ and `vault.yml`.
 
 | Dial | Result |
 |---|---|
-| `1`, `2`, `0` | Speed dials (`asterisk_speed_dials`). `0` rings both parents |
+| A single digit | Speed dial, from `vault_asterisk_speed_dials` (below) |
 | A parent's extension | Rings that parent |
 | `911` | Trunk on: real 911 with the home number and its E911 address, plus an Apprise alert. Trunk off: "use a cell phone to call 911" twice and the alert. **Without the trunk it does not reach 911.** |
 | `1 555 555 0911` | Trunk on only: voip.ms's E911 test line, which plays back the caller ID and whether 911 from it would go through |
@@ -38,6 +38,19 @@ Quiet hours (`asterisk_quiet_hours`, default 20:00-07:00) stop calls to the
 kids' phone from ringing; the caller hears "is unavailable". Parents ring
 through regardless while `asterisk_quiet_hours_parents_bypass` is true (the
 default), so in practice quiet hours apply to outside family callers.
+
+## Speed dials
+
+The targets are family names, so the map is in `vault.yml`, not `group_vars`:
+
+```yaml
+vault_asterisk_speed_dials:
+  "1": ["family:<label>"]              # a name in vault_asterisk_family_numbers
+  "2": ["101"]                         # an extension
+  "0": ["family:<label>", "101"]       # several ring at once, first to answer wins
+```
+
+Quote the digits. The role fails if a target does not exist.
 
 ## Outside line (SIP trunk, #757)
 
