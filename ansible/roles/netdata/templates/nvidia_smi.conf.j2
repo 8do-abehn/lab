@@ -1,0 +1,14 @@
+# Managed by Ansible (roles/netdata). Netdata ships no stock GPU alerts.
+# Warns before the card starts thermal throttling (an RTX 3080 Ti slows
+# down at about 93C), so a dead fan or blocked airflow shows up early.
+ template: nvidia_gpu_temperature
+       on: nvidia_smi.gpu_temperature
+   lookup: average -1m of temperature
+    units: Celsius
+    every: 30s
+     warn: $this > {{ netdata_gpu_temp_warn }}
+     crit: $this > {{ netdata_gpu_temp_crit }}
+    delay: down 5m
+  summary: GPU temperature
+     info: Average GPU core temperature over the last minute
+       to: sysadmin

@@ -170,6 +170,28 @@
     daemon_reload: "{{ netdata_updater_dropin is changed }}"
   when: netdata_updater_timer.stat.exists
 
+# The go.d nvidia_smi collector finds the GPU on its own, but Netdata has
+# no stock alerts for it.
+- name: Check for nvidia-smi
+  ansible.builtin.stat:
+    path: /usr/bin/nvidia-smi
+  register: netdata_nvidia_smi
+
+- name: Add the GPU temperature alert
+  ansible.builtin.template:
+    src: nvidia_smi.conf.j2
+    dest: /etc/netdata/health.d/nvidia_smi.conf
+    owner: root
+    group: netdata
+    mode: "0644"
+  register: netdata_gpu_alert
+  when: netdata_nvidia_smi.stat.exists
+
+- name: Reload netdata health config  # noqa: no-handler
+  ansible.builtin.command: /usr/sbin/netdatacli reload-health
+  changed_when: true
+  when: netdata_gpu_alert is changed
+
 - name: Ensure netdata service is started and enabled
   ansible.builtin.systemd:
     name: netdata
