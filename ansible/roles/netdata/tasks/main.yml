@@ -176,6 +176,22 @@
     state: started
     enabled: true
 
+# Runs after the service task because reload-health needs a running daemon.
+- name: Tune the UPS load alert
+  ansible.builtin.template:
+    src: upsd.conf.j2
+    dest: /etc/netdata/health.d/upsd.conf
+    owner: root
+    group: netdata
+    mode: "0644"
+  register: netdata_ups_alert
+  when: inventory_hostname in groups['nut_server'] | default([])
+
+- name: Reload netdata health config for the UPS alert  # noqa: no-handler
+  ansible.builtin.command: /usr/sbin/netdatacli reload-health
+  changed_when: true
+  when: netdata_ups_alert is changed
+
 - name: Flush handlers to trigger claim reload before verify
   ansible.builtin.meta: flush_handlers
 

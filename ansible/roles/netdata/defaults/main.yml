@@ -1,6 +1,11 @@
 ---
 # Netdata installation and claiming configuration
 netdata_repo_version: "5-5"
+# UPS load alert (percent, 5 minute average), only deployed on the nut_server
+# host. Each level clears 10 points lower. Replayed over 90 days of history,
+# 70 warned 10 times, against 8 for the stock 80% over 10 minutes.
+netdata_ups_load_warn: 70
+netdata_ups_load_crit: 85
 netdata_claim_url: https://app.netdata.cloud
 netdata_claim_token: "{{ vault_netdata_claim_token }}" # Set per host group or leave empty to skip claiming
 netdata_claim_rooms: "{{ vault_netdata_default_claim_rooms }}" # Set per host group or leave empty to skip claiming

@@ -1,0 +1,57 @@
+# Managed by Ansible (roles/netdata), only on the host the UPS is cabled to.
+#
+# This file REPLACES Netdata's stock health.d/upsd.conf, because a user file
+# with the same name wins over the whole stock file. The battery charge and
+# last collected alerts below are therefore straight copies of the stock ones
+# (v2.13.1). Dropping them here would switch them off.
+#
+# Only the load alert is changed. Stock warns at 80% averaged over 10 minutes.
+# On 2026-12-24 mains dropped while the UPS was at about 85% load. The battery
+# sagged from 55 V to 46 V at once and the whole cluster shut down. Stock had
+# warned 9 minutes earlier; this version would have warned 16 minutes earlier.
+
+ template: upsd_10min_ups_load
+       on: upsd.ups_load
+    class: Utilization
+     type: Hardware
+component: UPS
+   lookup: average -5m unaligned of load
+    units: %
+    every: 1m
+     warn: $this > (($status >= $WARNING)  ? ({{ netdata_ups_load_warn - 10 }}) : ({{ netdata_ups_load_warn }}))
+     crit: $this > (($status == $CRITICAL) ? ({{ netdata_ups_load_crit - 10 }}) : ({{ netdata_ups_load_crit }}))
+    delay: down 10m multiplier 1.5 max 1h
+  summary: UPS ${label:ups_name} load
+     info: UPS ${label:ups_name} average load over the last 5 minutes. \
+           At high load the battery may not carry the cluster if mains drops
+       to: sitemgr
+
+ template: upsd_ups_battery_charge
+       on: upsd.ups_battery_charge
+    class: Utilization
+     type: Hardware
+component: UPS
+   lookup: average -60s unaligned of charge
+    units: %
+    every: 60s
+     warn: $this < 75
+     crit: $this < 40
+    delay: down 10m multiplier 1.5 max 1h
+  summary: UPS ${label:ups_name} battery charge
+     info: UPS ${label:ups_name} average battery charge over the last minute
+       to: sitemgr
+
+ template: upsd_ups_last_collected_secs
+       on: upsd.ups_load
+    class: Latency
+     type: Hardware
+component: UPS
+     calc: $now - $last_collected_t
+    every: 10s
+    units: seconds ago
+     warn: $this > (($status >= $WARNING)  ? ($update_every) : ( 5 * $update_every))
+     crit: $this > (($status == $CRITICAL) ? ($update_every) : (60 * $update_every))
+    delay: down 5m multiplier 1.5 max 1h
+  summary: UPS ${label:ups_name} last collected
+     info: UPS ${label:ups_name} number of seconds since the last successful data collection
+       to: sitemgr
