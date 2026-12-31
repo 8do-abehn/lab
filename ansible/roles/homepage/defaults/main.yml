@@ -39,6 +39,9 @@ homepage_settings:
     Tools:
       style: row
       columns: 2
+    Gaming VMs:
+      style: row
+      columns: 2
     Minecraft:
       style: row
       columns: 4
@@ -154,6 +157,22 @@ homepage_services:
           icon: readeck.png
           description: Read-later and bookmarks
           siteMonitor: "https://read.{{ tailnet_domain }}/api/info"
+  # Sunshine admin pages (pairing and settings); playing goes through Moonlight.
+  # - By IP, not a svc: name: the VMs are not on Tailscale. Both IPs come from
+  #   DHCP, so they need a static-mapping on the EdgeRouter. The same URL is in
+  #   csrf_allowed_origins in each VM's sunshine.conf; change both together.
+  # - Self-signed certificate, so browsers warn on the first visit.
+  # - No siteMonitor: mem01 (VLAN 70) cannot reach port 47990 on these VMs, so
+  #   the dot would always be red.
+  - Gaming VMs:
+      - vm-rtb:
+          href: https://10.150.60.191:47990
+          icon: sunshine.png
+          description: Sunshine settings, VM 702 on pve01
+      - vm-seb:
+          href: https://10.150.60.192:47990
+          icon: sunshine.png
+          description: Sunshine settings, VM 701 on pve03
   # Built from the mc host_vars, see homepage_minecraft_tiles below.
   - Minecraft: "{{ homepage_minecraft_tiles }}"
   - Weather:
