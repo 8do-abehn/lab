@@ -40,19 +40,11 @@ asterisk_voice_assistant:
   allowed_callers: ["101"]
   uuid: 9c4e2f1a-7b3d-4e8a-9f60-2d1c5b7a8e33
 
-# Single key on the kids' phone -> what to ring: an extension ("101") or a
-# family number by its vault label ("family:Dad cell"). Several targets ring
-# at once and the first to answer gets the call.
-asterisk_speed_dials:
-  # Mom's cell through the trunk (the softphone app on 101 sleeps and misses calls).
-  "1": ["family:Mom cell"]
-  # Dad's cell through the trunk, by its label in vault_asterisk_family_numbers.
-  # Extension 102 has no softphone yet, so "102" rang nothing.
-  "2": ["family:Dad cell"]
-  "3": ["family:Grandma Tricia"]
-  "4": ["family:Grandma Barbie"]
-  # Both parents' cells together; whoever answers first gets the call.
-  "0": ["family:Mom cell", "family:Dad cell"]
+# Single key on the kids' phone -> what to ring. The targets name family
+# members and this repo is public, so the map lives in vault.yml. No default on
+# purpose: a missing entry must fail, not silently remove every speed dial.
+# Format: roles/asterisk/README.md, "Speed dials".
+asterisk_speed_dials: "{{ vault_asterisk_speed_dials }}"
 
 # Outside line through voip.ms with E911 (#757). Credentials, the number and
 # the family allowlist are in vault.yml; see roles/asterisk/README.md.

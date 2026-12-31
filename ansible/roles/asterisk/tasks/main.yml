@@ -33,20 +33,23 @@
 
 # A speed dial that rings nothing is worse than none: the kids press it and
 # hear silence. So every target must exist, and family targets need the trunk.
+# Loops over the digits only, because labels are names and CI logs are public.
 - name: Fail if a speed dial points at an unknown extension or family label
   ansible.builtin.assert:
-    that: >-
-      (item.1 is match('family:') and asterisk_trunk_enabled
-       and item.1[7:] in (asterisk_family_numbers | map(attribute='name') | list))
-      or item.1 in (asterisk_extensions | map(attribute='number') | list)
+    that:
+      - asterisk_speed_dials[item] | length > 0
+      - asterisk_speed_dials[item] | difference(asterisk_speed_dial_targets) | length == 0
     fail_msg: >-
-      Speed dial {{ item.0.key }} -> {{ item.1 }}: not an extension in asterisk_extensions,
-      and not "family:<label>" matching a name in vault_asterisk_family_numbers (which also
-      needs asterisk_trunk_enabled).
+      Speed dial {{ item }} has a target that is neither an extension in
+      asterisk_extensions nor "family:<label>" matching a name in
+      vault_asterisk_family_numbers (which also needs asterisk_trunk_enabled).
     quiet: true
-  loop: "{{ asterisk_speed_dials | dict2items | subelements('value') }}"
-  loop_control:
-    label: "{{ item.0.key }} -> {{ item.1 }}"
+  loop: "{{ asterisk_speed_dials.keys() | list }}"
+  vars:
+    asterisk_speed_dial_targets: >-
+      {{ (asterisk_extensions | map(attribute='number') | list)
+         + ((asterisk_family_numbers | map(attribute='name') | map('regex_replace', '^', 'family:') | list)
+            if asterisk_trunk_enabled else []) }}
 
 # A trunk with a missing credential would register-loop, and a wrong number
 # would send 911 out with a caller ID that has no E911 address behind it.
